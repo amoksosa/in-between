@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>In Between Lobby</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      background-image:
+        linear-gradient(rgba(0, 0, 0, 0.10), rgba(0, 0, 0, 0.30)),
+        url("public/images/lobby_bg.png");
+      background-size: cover;
+      background-position: center center;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+
+    @media (max-width: 768px) {
+      body {
+        background-attachment: scroll;
+        background-size: cover;
+        background-position: center center;
+      }
+    }
+
+    .lobby-shell {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .top-panel {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+      background: rgba(0, 0, 0, 0.92);
+      border-bottom: 1px solid rgba(255, 215, 80, 0.22);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.45);
+    }
+
+    .header-content {
+      justify-content: center;
+    }
+
+    .mode-wrapper {
+      width: 100%;
+      max-width: 720px;
+      margin: 0 auto;
+    }
+
+    .mode-btn {
+      transition: all 0.22s ease;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .mode-btn:hover {
+      transform: translateY(-3px);
+    }
+
+    .mode-btn:active {
+      transform: scale(0.96);
+    }
+
+    .mode-active {
+      background: #000;
+      color: #fff;
+      box-shadow:
+        0 0 0 1px rgba(255, 215, 80, 0.14),
+        0 0 26px rgba(34, 197, 94, 0.45);
+    }
+
+    .mode-inactive {
+      background: rgba(255, 255, 255, 0.84);
+      color: #060606;
+      backdrop-filter: blur(8px);
+    }
+
+    .table-card {
+      background:
+        linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.72),
+          rgba(255, 255, 255, 0.45)
+        );
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      box-shadow: 0 18px 32px rgba(0, 0, 0, 0.30);
+      transition: all 0.22s ease;
+    }
+
+    .table-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 24px 44px rgba(0, 0, 0, 0.42);
+      background:
+        linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.78),
+          rgba(255, 255, 255, 0.52)
+        );
+    }
+
+    .pill {
+      background: rgba(0, 0, 0, 0.12);
+      color: #111;
+      white-space: nowrap;
+      backdrop-filter: blur(4px);
+    }
+
+    /* CLASSY PLAY BUTTON */
+    .play-btn {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 30% 15%, rgba(255, 226, 128, 0.35), transparent 28%),
+        linear-gradient(145deg, #17130a 0%, #050505 45%, #000000 100%);
+      color: #fff;
+      border: 1.5px solid rgba(255, 215, 80, 0.65);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.08),
+        inset 0 -10px 18px rgba(0, 0, 0, 0.45),
+        0 10px 24px rgba(0, 0, 0, 0.45),
+        0 0 16px rgba(255, 200, 60, 0.26);
+      transition: all 0.22s ease;
+    }
+
+    .play-btn::before {
+      content: "";
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(
+        120deg,
+        transparent 0%,
+        transparent 38%,
+        rgba(255, 255, 255, 0.36) 48%,
+        rgba(255, 215, 80, 0.25) 52%,
+        transparent 62%,
+        transparent 100%
+      );
+      transform: translateX(-65%) rotate(18deg);
+      transition: transform 0.65s ease;
+      pointer-events: none;
+    }
+
+    .play-btn:hover {
+      transform: translateY(-3px) scale(1.06);
+      border-color: rgba(255, 230, 130, 0.95);
+      box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, 0.12),
+        inset 0 -10px 18px rgba(0, 0, 0, 0.35),
+        0 14px 28px rgba(0, 0, 0, 0.50),
+        0 0 20px rgba(255, 215, 80, 0.48),
+        0 0 34px rgba(255, 178, 40, 0.28);
+    }
+
+    .play-btn:hover::before {
+      transform: translateX(65%) rotate(18deg);
+    }
+
+    .play-btn:active {
+      transform: scale(0.94);
+    }
+
+    .play-icon-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 30% 25%, #fff7c2 0%, #facc15 38%, #b77905 100%);
+      color: #050505;
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.65),
+        0 0 10px rgba(250, 204, 21, 0.45);
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    .play-label {
+      color: #ffe88a;
+      text-shadow:
+        0 0 5px rgba(250, 204, 21, 0.42),
+        0 1px 2px rgba(0, 0, 0, 0.6);
+    }
+
+    /* COMING SOON GLOW EFFECT */
+    .closed-card {
+      background:
+        linear-gradient(
+          135deg,
+          rgba(0, 0, 0, 0.90),
+          rgba(0, 0, 0, 0.70)
+        );
+      border: 1px solid rgba(255, 215, 80, 0.16);
+      color: rgba(255, 255, 255, 0.38);
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.50),
+        0 0 18px rgba(255, 215, 80, 0.14);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.25s ease;
+      cursor: not-allowed;
+      position: relative;
+      overflow: hidden;
+      animation: closedPulse 2.4s ease-in-out infinite;
+    }
+
+    .closed-card::before {
+      content: "";
+      position: absolute;
+      inset: -2px;
+      background:
+        radial-gradient(circle at 78% 50%, rgba(190, 18, 60, 0.55), transparent 34%),
+        radial-gradient(circle at 20% 50%, rgba(255, 215, 80, 0.30), transparent 32%),
+        linear-gradient(
+          120deg,
+          transparent 0%,
+          rgba(255, 215, 80, 0.10) 30%,
+          rgba(255, 255, 255, 0.18) 50%,
+          rgba(255, 215, 80, 0.10) 70%,
+          transparent 100%
+        );
+      opacity: 0.55;
+      pointer-events: none;
+      animation: closedGlowSweep 3s linear infinite;
+    }
+
+    .closed-card::after {
+      content: "";
+      position: absolute;
+      inset: 1px;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 215, 80, 0.18);
+      box-shadow:
+        inset 0 0 20px rgba(255, 215, 80, 0.10),
+        inset 0 0 35px rgba(190, 18, 60, 0.12);
+      pointer-events: none;
+      animation: innerGlow 1.8s ease-in-out infinite alternate;
+    }
+
+    .closed-card:hover {
+      transform: translateY(-4px) scale(1.018);
+      border-color: rgba(255, 215, 80, 0.55);
+      box-shadow:
+        0 22px 48px rgba(0, 0, 0, 0.65),
+        0 0 22px rgba(255, 215, 80, 0.32),
+        0 0 36px rgba(190, 18, 60, 0.45);
+    }
+
+    .coming-soon-text {
+      text-shadow:
+        0 0 8px rgba(255, 215, 80, 0.20),
+        0 0 18px rgba(190, 18, 60, 0.18);
+      transition: all 0.25s ease;
+    }
+
+    .closed-card:hover .coming-soon-text {
+      color: rgba(255, 255, 255, 0.78);
+      text-shadow:
+        0 0 8px rgba(255, 255, 255, 0.35),
+        0 0 18px rgba(255, 215, 80, 0.45);
+      letter-spacing: 0.17em;
+    }
+
+    .closed-btn {
+      background: rgba(145, 0, 48, 0.72);
+      color: rgba(0, 0, 0, 0.68);
+      transition: all 0.25s ease;
+    }
+
+    .closed-card:hover .closed-btn {
+      background: rgba(190, 18, 60, 0.95);
+      color: rgba(255, 255, 255, 0.78);
+      box-shadow:
+        0 0 18px rgba(190, 18, 60, 0.75),
+        0 0 28px rgba(255, 215, 80, 0.20);
+    }
+
+    @keyframes closedPulse {
+      0%, 100% {
+        box-shadow:
+          0 14px 30px rgba(0, 0, 0, 0.50),
+          0 0 14px rgba(255, 215, 80, 0.12),
+          0 0 22px rgba(190, 18, 60, 0.12);
+      }
+
+      50% {
+        box-shadow:
+          0 18px 38px rgba(0, 0, 0, 0.58),
+          0 0 24px rgba(255, 215, 80, 0.28),
+          0 0 36px rgba(190, 18, 60, 0.28);
+      }
+    }
+
+    @keyframes closedGlowSweep {
+      0% {
+        transform: translateX(-35%);
+        opacity: 0.35;
+      }
+
+      50% {
+        opacity: 0.75;
+      }
+
+      100% {
+        transform: translateX(35%);
+        opacity: 0.35;
+      }
+    }
+
+    @keyframes innerGlow {
+      from {
+        opacity: 0.35;
+      }
+
+      to {
+        opacity: 0.9;
+      }
+    }
+
+    /* POKER CHIP */
+    .chip-wrap {
+      width: 64px;
+      height: 64px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at center, #ffd76a 0 25%, transparent 26%),
+        conic-gradient(
+          #f6c028 0deg 22deg,
+          #0b3f24 22deg 44deg,
+          #f6c028 44deg 66deg,
+          #0b3f24 66deg 88deg,
+          #f6c028 88deg 110deg,
+          #0b3f24 110deg 132deg,
+          #f6c028 132deg 154deg,
+          #0b3f24 154deg 176deg,
+          #f6c028 176deg 198deg,
+          #0b3f24 198deg 220deg,
+          #f6c028 220deg 242deg,
+          #0b3f24 242deg 264deg,
+          #f6c028 264deg 286deg,
+          #0b3f24 286deg 308deg,
+          #f6c028 308deg 330deg,
+          #0b3f24 330deg 360deg
+        );
+      box-shadow:
+        inset 0 0 0 4px rgba(255, 255, 255, 0.35),
+        inset 0 0 0 10px rgba(0, 0, 0, 0.12),
+        0 8px 16px rgba(0, 0, 0, 0.25);
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .chip-wrap::before {
+      content: "";
+      position: absolute;
+      width: 43px;
+      height: 43px;
+      border-radius: 999px;
+      background: radial-gradient(circle, #f6c028 0 42%, #0b3f24 43% 47%, #f6c028 48% 100%);
+      box-shadow: inset 0 2px 5px rgba(255, 255, 255, 0.35);
+    }
+
+    .chip-wrap::after {
+      content: "₱";
+      position: relative;
+      z-index: 2;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #0b3f24;
+      color: #ffd76a;
+      font-size: 19px;
+      font-weight: 900;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    /* MOBILE VIEW */
+    @media (max-width: 768px) {
+      main {
+        padding: 0 !important;
+      }
+
+      .lobby-shell {
+        max-width: 100%;
+      }
+
+      .top-panel {
+        max-width: 100%;
+        border-radius: 0;
+        padding: 11px 12px;
+      }
+
+      .mode-wrapper {
+        max-width: 100%;
+        padding: 0 8px;
+        margin-top: 8px;
+        gap: 8px;
+      }
+
+      .mode-btn {
+        height: 74px;
+        border-radius: 13px;
+      }
+
+      .mode-btn span:first-child {
+        font-size: 21px;
+        margin-bottom: 1px;
+      }
+
+      .mode-btn span:last-child {
+        font-size: 15px;
+      }
+
+      .desktop-table-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 11px;
+        padding-left: 10px;
+        padding-right: 10px;
+        margin-top: 11px !important;
+      }
+
+      .table-card,
+      .closed-card {
+        min-height: 92px;
+        padding: 9px 11px;
+        border-radius: 17px;
+      }
+
+      .closed-card::after {
+        border-radius: 17px;
+      }
+
+      .table-content {
+        gap: 8px;
+      }
+
+      .chip-wrap {
+        width: 39px;
+        height: 39px;
+      }
+
+      .chip-wrap::before {
+        width: 26px;
+        height: 26px;
+      }
+
+      .chip-wrap::after {
+        width: 18px;
+        height: 18px;
+        font-size: 11px;
+        border-width: 1px;
+      }
+
+      .table-title {
+        font-size: 17px;
+        line-height: 1;
+      }
+
+      .pot-text {
+        font-size: 20px;
+        line-height: 1.02;
+        margin-top: 5px;
+      }
+
+      .pill-row {
+        display: grid;
+        grid-template-columns: repeat(2, max-content);
+        gap: 4px 5px;
+        margin-top: 6px;
+      }
+
+      .pill {
+        font-size: 8.8px;
+        padding: 2.5px 6px;
+        line-height: 1.1;
+      }
+
+      .play-button-size {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        margin-left: 6px;
+      }
+
+      .play-icon-circle {
+        width: 22px;
+        height: 22px;
+        font-size: 11px;
+      }
+
+      .play-label {
+        font-size: 9px;
+        margin-top: 4px;
+        letter-spacing: 0.16em;
+      }
+
+      .closed-btn .play-icon-circle {
+        background: rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.45);
+        box-shadow: none;
+      }
+
+      .credits-text {
+        font-size: 16px;
+      }
+
+      .profile-icon {
+        width: 40px;
+        height: 40px;
+      }
+
+      .profile-icon span {
+        font-size: 17px;
+      }
+
+      .user-name {
+        font-size: 13px;
+      }
+
+      .mobile-title-wrap {
+        margin-top: 10px;
+      }
+
+      #modeTitle {
+        font-size: 0;
+        height: 0;
+        overflow: hidden;
+      }
+
+      #modeDesc {
+        display: none;
+      }
+    }
+
+    @media (max-width: 420px) {
+      .top-panel {
+        padding: 10px 10px;
+      }
+
+      .profile-icon {
+        width: 38px;
+        height: 38px;
+      }
+
+      .credits-text {
+        font-size: 15px;
+      }
+
+      .user-name {
+        font-size: 12px;
+      }
+
+      .desktop-table-grid {
+        padding-left: 9px;
+        padding-right: 9px;
+        gap: 10px;
+      }
+
+      .table-card,
+      .closed-card {
+        min-height: 88px;
+        padding: 8px 10px;
+        border-radius: 16px;
+      }
+
+      .closed-card::after {
+        border-radius: 16px;
+      }
+
+      .chip-wrap {
+        width: 36px;
+        height: 36px;
+      }
+
+      .chip-wrap::before {
+        width: 24px;
+        height: 24px;
+      }
+
+      .chip-wrap::after {
+        width: 16px;
+        height: 16px;
+        font-size: 10px;
+      }
+
+      .table-title {
+        font-size: 16px;
+      }
+
+      .pot-text {
+        font-size: 19px;
+      }
+
+      .pill {
+        font-size: 8.2px;
+        padding: 2px 5.5px;
+      }
+
+      .play-button-size {
+        width: 49px;
+        height: 49px;
+      }
+
+      .play-icon-circle {
+        width: 20px;
+        height: 20px;
+        font-size: 10px;
+      }
+
+      .play-label {
+        font-size: 8.5px;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .credits-text {
+        font-size: 13px;
+      }
+
+      .user-name {
+        font-size: 11px;
+      }
+
+      .profile-icon {
+        width: 35px;
+        height: 35px;
+      }
+
+      .mode-btn {
+        height: 66px;
+      }
+
+      .mode-btn span:first-child {
+        font-size: 19px;
+      }
+
+      .mode-btn span:last-child {
+        font-size: 13px;
+      }
+
+      .table-card,
+      .closed-card {
+        min-height: 82px;
+        padding: 7px 8px;
+      }
+
+      .table-content {
+        gap: 7px;
+      }
+
+      .chip-wrap {
+        width: 32px;
+        height: 32px;
+      }
+
+      .chip-wrap::before {
+        width: 21px;
+        height: 21px;
+      }
+
+      .chip-wrap::after {
+        width: 14px;
+        height: 14px;
+        font-size: 9px;
+      }
+
+      .table-title {
+        font-size: 14px;
+      }
+
+      .pot-text {
+        font-size: 17px;
+      }
+
+      .pill-row {
+        gap: 3px;
+      }
+
+      .pill {
+        font-size: 7.4px;
+        padding: 2px 5px;
+      }
+
+      .play-button-size {
+        width: 44px;
+        height: 44px;
+        margin-left: 5px;
+        border-radius: 12px;
+      }
+
+      .play-icon-circle {
+        width: 17px;
+        height: 17px;
+        font-size: 8px;
+      }
+
+      .play-label {
+        font-size: 7.7px;
+        margin-top: 2px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="min-h-screen w-full px-4 py-5 sm:py-8 lg:px-8">
+    <div class="lobby-shell">
+
+      <!-- HEADER -->
+      <header class="top-panel rounded-[22px] px-5 py-4">
+        <div class="header-content flex items-center gap-3 min-w-0 text-white">
+          <div class="profile-icon w-11 h-11 rounded-full border border-white/70 flex items-center justify-center shrink-0 bg-green-950/30">
+            <span class="text-xl">👤</span>
+          </div>
+
+          <div class="min-w-0">
+            <p class="user-name text-[13px] leading-none truncate">test2</p>
+            <p class="credits-text text-[18px] font-black tracking-wide whitespace-nowrap">
+              Credits: ₱ <span id="credits">10,228.82</span>
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <!-- GAME MODES -->
+      <section class="mode-wrapper grid grid-cols-2 gap-4 mt-5">
+        <button
+          id="rushBtn"
+          onclick="switchMode('rush')"
+          class="mode-btn mode-active rounded-[18px] h-[88px] flex flex-col items-center justify-center font-black tracking-[0.22em]"
+        >
+          <span class="text-[28px] mb-1">🪙</span>
+          <span class="text-[20px]">RUSH</span>
+        </button>
+
+        <button
+          id="classicBtn"
+          onclick="switchMode('classic')"
+          class="mode-btn mode-inactive rounded-[18px] h-[88px] flex flex-col items-center justify-center font-black tracking-[0.22em]"
+        >
+          <span class="text-[28px] mb-1">🂡</span>
+          <span class="text-[20px]">CLASSIC</span>
+        </button>
+      </section>
+
+      <!-- TITLE DESKTOP ONLY -->
+      <section class="mobile-title-wrap text-center mt-7">
+        <h1 id="modeTitle" class="text-white text-[25px] lg:text-[32px] font-black tracking-[0.22em] drop-shadow-lg">
+          RUSH TABLES
+        </h1>
+        <p id="modeDesc" class="text-yellow-300 text-[13px] lg:text-[15px] font-bold mt-1">
+          Fast round tables for quick games
+        </p>
+      </section>
+
+      <!-- TABLE LIST -->
+      <section
+        id="tableList"
+        class="desktop-table-grid grid grid-cols-1 lg:grid-cols-2 gap-5 lg:gap-6 mt-7 pb-10"
+      ></section>
+
+    </div>
+  </main>
+
+  <script>
+    const lobbyData = {
+      rush: [
+        {
+          name: "TABLE 1",
+          pot: "0.96",
+          buyIn: "10 Coins Buy In",
+          fold: "0 Fold",
+          bet: "5 - 1,000 Bet",
+          seats: "2 Seats",
+          status: "open",
+          link: "./rush.html"
+        },
+        {
+          name: "TABLE 2",
+          pot: "186.79",
+          buyIn: "20 Coins Buy In",
+          fold: "0 Fold",
+          bet: "5 - 2,000 Bet",
+          seats: "2 Seats",
+          status: "open",
+          link: "./rush.html"
+        },
+        {
+          name: "TABLE 3",
+          pot: "1,088,750.84",
+          buyIn: "50 Coins Buy In",
+          fold: "0 Fold",
+          bet: "10 - 7,500 Bet",
+          seats: "2 Seats",
+          status: "open",
+          link: "./rush.html"
+        },
+        {
+          name: "COMING SOON",
+          pot: "-",
+          buyIn: "-",
+          fold: "-",
+          bet: "-",
+          seats: "-",
+          status: "closed",
+          link: "#"
+        },
+        {
+          name: "COMING SOON",
+          pot: "-",
+          buyIn: "-",
+          fold: "-",
+          bet: "-",
+          seats: "-",
+          status: "closed",
+          link: "#"
+        },
+        {
+          name: "COMING SOON",
+          pot: "-",
+          buyIn: "-",
+          fold: "-",
+          bet: "-",
+          seats: "-",
+          status: "closed",
+          link: "#"
+        }
+      ],
+
+      classic: [
+        {
+          name: "TABLE 1",
+          pot: "0.96",
+          buyIn: "10 Coins Buy In",
+          fold: "0 Fold",
+          bet: "5 - 1,000 Bet",
+          seats: "2 Seats",
+          status: "open",
+          link: "./inbetween4.html"
+        },
+        {
+          name: "TABLE 2",
+          pot: "186.79",
+          buyIn: "20 Coins Buy In",
+          fold: "0 Fold",
+          bet: "5 - 2,000 Bet",
+          seats: "2 Seats",
+          status: "open",
+          link: "./inbetween4.html"
+        },
+        {
+          name: "TABLE 3",
+          pot: "1,088,750.84",
+          buyIn: "50 Coins Buy In",
+          fold: "0 Fold",
+          bet: "10 - 7,500 Bet",
+          seats: "2 Seats",
+          status: "open",
+          link: "./inbetween4.html"
+        },
+        {
+          name: "COMING SOON",
+          pot: "-",
+          buyIn: "-",
+          fold: "-",
+          bet: "-",
+          seats: "-",
+          status: "closed",
+          link: "#"
+        },
+        {
+          name: "COMING SOON",
+          pot: "-",
+          buyIn: "-",
+          fold: "-",
+          bet: "-",
+          seats: "-",
+          status: "closed",
+          link: "#"
+        },
+        {
+          name: "COMING SOON",
+          pot: "-",
+          buyIn: "-",
+          fold: "-",
+          bet: "-",
+          seats: "-",
+          status: "closed",
+          link: "#"
+        }
+      ]
+    };
+
+    let currentMode = "rush";
+
+    function switchMode(mode) {
+      currentMode = mode;
+
+      const rushBtn = document.getElementById("rushBtn");
+      const classicBtn = document.getElementById("classicBtn");
+      const modeTitle = document.getElementById("modeTitle");
+      const modeDesc = document.getElementById("modeDesc");
+
+      if (mode === "rush") {
+        rushBtn.classList.add("mode-active");
+        rushBtn.classList.remove("mode-inactive");
+
+        classicBtn.classList.add("mode-inactive");
+        classicBtn.classList.remove("mode-active");
+
+        modeTitle.textContent = "RUSH TABLES";
+        modeDesc.textContent = "Fast round tables for quick games";
+      } else {
+        classicBtn.classList.add("mode-active");
+        classicBtn.classList.remove("mode-inactive");
+
+        rushBtn.classList.add("mode-inactive");
+        rushBtn.classList.remove("mode-active");
+
+        modeTitle.textContent = "CLASSIC TABLES";
+        modeDesc.textContent = "Classic poker-style In Between gameplay";
+      }
+
+      renderTables();
+    }
+
+    function renderTables() {
+      const tableList = document.getElementById("tableList");
+      tableList.innerHTML = "";
+
+      lobbyData[currentMode].forEach((table, index) => {
+        const isClosed = table.status === "closed";
+        const card = document.createElement("article");
+
+        card.className = isClosed
+          ? "closed-card rounded-[24px] min-h-[132px] px-5 py-5 flex items-center justify-between overflow-hidden"
+          : "table-card rounded-[24px] min-h-[138px] px-5 py-5 flex items-center justify-between overflow-hidden";
+
+        card.innerHTML = `
+          <div class="table-content flex items-center gap-4 min-w-0 flex-1 relative z-10">
+            <div class="chip-wrap ${isClosed ? "opacity-25" : ""}"></div>
+
+            <div class="min-w-0 flex-1">
+              <h2 class="table-title ${isClosed ? "coming-soon-text text-white/45" : "text-black"} text-[24px] font-black tracking-wide leading-none transition-all duration-300">
+                ${table.name}
+              </h2>
+
+              <p class="pot-text ${isClosed ? "text-white/25" : "text-yellow-500"} text-[31px] font-black mt-3 leading-none">
+                POT : ${table.pot}
+              </p>
+
+              <div class="pill-row flex flex-wrap gap-2 mt-3">
+                <span class="pill rounded-full px-3 py-1 text-[12px] font-black">${table.buyIn}</span>
+                <span class="pill rounded-full px-3 py-1 text-[12px] font-black">${table.fold}</span>
+                <span class="pill rounded-full px-3 py-1 text-[12px] font-black">${table.bet}</span>
+                <span class="pill rounded-full px-3 py-1 text-[12px] font-black">${table.seats}</span>
+              </div>
+            </div>
+          </div>
+
+          <button
+            class="play-button-size ${isClosed ? "closed-btn cursor-not-allowed" : "play-btn"} ml-4 w-[78px] h-[78px] rounded-2xl flex flex-col items-center justify-center shrink-0 font-black relative z-10"
+            ${isClosed ? "disabled" : `onclick="playTable(${index})"`}
+          >
+            <span class="play-icon-circle">${isClosed ? "🔒" : "▶"}</span>
+            <span class="play-label text-[15px] tracking-widest mt-2">${isClosed ? "CLOSED" : "PLAY"}</span>
+          </button>
+        `;
+
+        tableList.appendChild(card);
+      });
+    }
+
+    function playTable(index) {
+      const table = lobbyData[currentMode][index];
+
+      if (!table || table.status === "closed") return;
+
+      window.location.href = `${table.link}?mode=${currentMode}&table=${index + 1}`;
+    }
+
+    renderTables();
+  </script>
+</body>
+</html>

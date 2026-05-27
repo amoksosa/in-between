@@ -1,0 +1,1822 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rush In-Between</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: #061b10;
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    #root {
+      min-height: 100vh;
+    }
+
+    .rush-bg {
+      min-height: 100vh;
+      position: relative;
+      overflow: hidden;
+      background-image:
+        radial-gradient(circle at top, rgba(255, 224, 102, 0.16), transparent 32%),
+        radial-gradient(circle at 20% 18%, rgba(255, 177, 36, 0.12), transparent 28%),
+        radial-gradient(circle at 80% 8%, rgba(65, 255, 151, 0.10), transparent 24%),
+        linear-gradient(rgba(1, 12, 7, 0.12), rgba(1, 12, 7, 0.36)),
+        url("public/images/rush_bg.png");
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+    }
+
+    .rush-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 8%, rgba(255,255,255,.10), transparent 28%),
+        linear-gradient(90deg, rgba(0,0,0,.18), transparent 20%, transparent 80%, rgba(0,0,0,.18));
+      mix-blend-mode: screen;
+    }
+
+    .ambient-orb {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: #ffe67a;
+      box-shadow: 0 0 18px rgba(255, 230, 122, .75);
+      opacity: .50;
+      animation: orbFloat 8s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes orbFloat {
+      0%, 100% {
+        transform: translateY(0) scale(.8);
+        opacity: .22;
+      }
+      50% {
+        transform: translateY(-42px) scale(1.12);
+        opacity: .72;
+      }
+    }
+
+    .floating-text {
+      text-shadow:
+        0 3px 10px rgba(0,0,0,.95),
+        0 0 18px rgba(0,0,0,.85),
+        0 0 26px rgba(255, 211, 77, .20);
+    }
+
+    .mode-switch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mode-btn {
+      position: relative;
+      min-width: 108px;
+      overflow: hidden;
+      border-radius: 18px;
+      padding: 13px 18px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 950;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,.18);
+      box-shadow:
+        0 16px 28px rgba(0,0,0,.52),
+        inset 0 1px 0 rgba(255,255,255,.28),
+        inset 0 -8px 14px rgba(0,0,0,.38);
+      backdrop-filter: blur(10px);
+      transition: .18s ease;
+      text-shadow: 0 2px 8px rgba(0,0,0,.85);
+    }
+
+    .mode-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,.26), transparent 80%);
+      transform: translateX(-130%);
+      transition: .4s ease;
+    }
+
+    .mode-btn:hover::before {
+      transform: translateX(130%);
+    }
+
+    .mode-btn:hover {
+      transform: translateY(-3px);
+      filter: brightness(1.12);
+    }
+
+    .mode-btn.rush {
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,.22), transparent 34%),
+        linear-gradient(180deg, #f7c94d, #b36b09 56%, #663700);
+      color: #fff7d1;
+    }
+
+    .mode-btn.classic {
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,.18), transparent 34%),
+        linear-gradient(180deg, rgba(38, 158, 78, .94), rgba(5, 58, 26, .98));
+    }
+
+    .mode-btn.active {
+      box-shadow:
+        0 0 0 2px rgba(255,255,255,.76),
+        0 0 28px rgba(255, 221, 90, .86),
+        0 18px 28px rgba(0,0,0,.52),
+        inset 0 1px 0 rgba(255,255,255,.32),
+        inset 0 -8px 14px rgba(0,0,0,.36);
+      transform: translateY(-2px);
+    }
+
+    .section-title {
+      color: #ffe88e;
+      font-weight: 950;
+      letter-spacing: .24em;
+      font-size: 11px;
+      text-transform: uppercase;
+      text-shadow:
+        0 3px 10px rgba(0,0,0,.90),
+        0 0 16px rgba(0,0,0,.75);
+    }
+
+    .timer-ring {
+      width: 66px;
+      height: 66px;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at center, rgba(4, 35, 16, .96) 0 53%, transparent 54%),
+        conic-gradient(#ffe276 var(--progress), rgba(255,255,255,.16) 0);
+      box-shadow:
+        0 0 0 1px rgba(255,255,255,.18),
+        0 15px 30px rgba(0,0,0,.52),
+        0 0 24px rgba(255, 218, 88, .20),
+        inset 0 0 22px rgba(255, 220, 92, .13);
+      backdrop-filter: blur(10px);
+    }
+
+    .timer-ring.danger {
+      animation: timerDanger .45s ease-in-out infinite;
+    }
+
+    @keyframes timerDanger {
+      0%, 100% {
+        box-shadow:
+          0 0 0 1px rgba(255,255,255,.16),
+          0 14px 28px rgba(0,0,0,.48),
+          0 0 18px rgba(255, 70, 70, .18),
+          inset 0 0 20px rgba(255, 80, 80, .12);
+      }
+      50% {
+        box-shadow:
+          0 0 0 2px rgba(255, 190, 90, .40),
+          0 14px 28px rgba(0,0,0,.48),
+          0 0 36px rgba(255, 210, 90, .58),
+          inset 0 0 25px rgba(255, 210, 90, .24);
+      }
+    }
+
+    .coin-badge,
+    .floating-stat,
+    .floating-history-card,
+    .bet-pill,
+    .message-glass {
+      background:
+        radial-gradient(circle at top, rgba(255, 230, 120, .18), transparent 42%),
+        linear-gradient(180deg, rgba(3, 45, 20, .72), rgba(1, 19, 9, .86));
+      border: 1px solid rgba(255, 226, 126, .20);
+      box-shadow:
+        0 16px 30px rgba(0,0,0,.48),
+        inset 0 1px 0 rgba(255,255,255,.12),
+        inset 0 -10px 24px rgba(0,0,0,.18);
+      backdrop-filter: blur(10px);
+    }
+
+    .music-btn {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top, rgba(255, 255, 255, .18), transparent 34%),
+        linear-gradient(180deg, rgba(255, 197, 62, .94), rgba(141, 80, 4, .95));
+      border: 1px solid rgba(255,255,255,.20);
+      box-shadow:
+        0 15px 28px rgba(0,0,0,.48),
+        inset 0 1px 0 rgba(255,255,255,.32),
+        inset 0 -8px 14px rgba(0,0,0,.32);
+      backdrop-filter: blur(8px);
+      transition: .18s ease;
+    }
+
+    .music-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.12);
+    }
+
+    .music-btn.off {
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,.14), transparent 34%),
+        linear-gradient(180deg, rgba(55, 68, 63, .90), rgba(10, 20, 15, .94));
+      color: rgba(255,255,255,.72);
+    }
+
+
+    .menu-wrap {
+      position: relative;
+    }
+
+    .burger-btn {
+      position: relative;
+      width: 52px;
+      height: 52px;
+      overflow: hidden;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,.20), transparent 36%),
+        linear-gradient(180deg, rgba(255, 197, 62, .96), rgba(116, 64, 2, .98));
+      border: 1px solid rgba(255,255,255,.22);
+      box-shadow:
+        0 15px 28px rgba(0,0,0,.48),
+        inset 0 1px 0 rgba(255,255,255,.32),
+        inset 0 -8px 14px rgba(0,0,0,.34);
+      backdrop-filter: blur(8px);
+      transition: .18s ease;
+    }
+
+    .burger-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.12);
+    }
+
+    .burger-lines {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .burger-lines span {
+      width: 24px;
+      height: 3px;
+      border-radius: 999px;
+      background: #fff4b8;
+      box-shadow: 0 2px 8px rgba(0,0,0,.70);
+    }
+
+    .game-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 10px);
+      z-index: 60;
+      width: 184px;
+      padding: 10px;
+      border-radius: 20px;
+      background:
+        radial-gradient(circle at top, rgba(255, 230, 120, .18), transparent 42%),
+        linear-gradient(180deg, rgba(3, 45, 20, .94), rgba(1, 14, 7, .98));
+      border: 1px solid rgba(255, 226, 126, .28);
+      box-shadow:
+        0 22px 36px rgba(0,0,0,.62),
+        inset 0 1px 0 rgba(255,255,255,.12);
+      backdrop-filter: blur(14px);
+      animation: menuPop .16s ease-out both;
+    }
+
+    @keyframes menuPop {
+      from {
+        opacity: 0;
+        transform: translateY(-8px) scale(.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .menu-action {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      border-radius: 15px;
+      padding: 12px 13px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 950;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: #ffffff;
+      border: 1px solid rgba(255,255,255,.14);
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,.12), transparent 34%),
+        linear-gradient(180deg, rgba(38, 158, 78, .88), rgba(5, 58, 26, .96));
+      box-shadow:
+        0 10px 18px rgba(0,0,0,.34),
+        inset 0 1px 0 rgba(255,255,255,.16),
+        inset 0 -7px 12px rgba(0,0,0,.28);
+      text-shadow: 0 2px 8px rgba(0,0,0,.85);
+      transition: .16s ease;
+    }
+
+    .menu-action:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.12);
+    }
+
+    .menu-action + .menu-action {
+      margin-top: 8px;
+    }
+
+    .menu-action.off {
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,.12), transparent 34%),
+        linear-gradient(180deg, rgba(55, 68, 63, .92), rgba(10, 20, 15, .98));
+      color: rgba(255,255,255,.76);
+    }
+
+    .rules-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      background: rgba(0, 0, 0, .76);
+      backdrop-filter: blur(8px);
+    }
+
+    .rules-panel {
+      position: relative;
+      width: min(94vw, 900px);
+      max-height: 92vh;
+      overflow: hidden;
+      border-radius: 24px;
+      border: 1px solid rgba(255, 226, 126, .38);
+      background:
+        radial-gradient(circle at top, rgba(255, 220, 92, .14), transparent 36%),
+        linear-gradient(180deg, rgba(3, 45, 20, .96), rgba(1, 12, 7, .98));
+      box-shadow:
+        0 28px 70px rgba(0,0,0,.78),
+        0 0 42px rgba(255, 216, 81, .18),
+        inset 0 1px 0 rgba(255,255,255,.12);
+    }
+
+    .rules-img {
+      display: block;
+      width: 100%;
+      max-height: 92vh;
+      object-fit: contain;
+    }
+
+    .rules-close {
+      position: absolute;
+      right: 12px;
+      top: 12px;
+      z-index: 2;
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      color: #fff7d1;
+      font-size: 22px;
+      font-weight: 950;
+      background: rgba(0,0,0,.62);
+      border: 1px solid rgba(255,255,255,.22);
+      box-shadow: 0 12px 20px rgba(0,0,0,.42);
+    }
+
+    .rules-close:hover {
+      filter: brightness(1.18);
+      transform: scale(1.04);
+    }
+
+    .floating-input {
+      background: rgba(255,255,255,.94);
+      border: 1px solid rgba(255,255,255,.82);
+      box-shadow:
+        0 14px 24px rgba(0,0,0,.42),
+        inset 0 2px 2px rgba(255,255,255,.90);
+      backdrop-filter: blur(8px);
+    }
+
+    .deck-shuffle-stage {
+      position: relative;
+      height: 230px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1200px;
+      overflow: visible;
+    }
+
+    .deck-table-glow {
+      position: absolute;
+      width: 340px;
+      height: 100px;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle, rgba(255, 224, 91, .32), rgba(255, 176, 35, .10), transparent 72%);
+      filter: blur(10px);
+      bottom: 16px;
+      opacity: .88;
+      animation: deckGlow 1.1s ease-in-out infinite;
+    }
+
+    @keyframes deckGlow {
+      0%, 100% {
+        opacity: .45;
+        transform: scale(.95);
+      }
+      50% {
+        opacity: .95;
+        transform: scale(1.1);
+      }
+    }
+
+    .deck-shuffler {
+      position: relative;
+      width: 290px;
+      height: 190px;
+      transform-style: preserve-3d;
+    }
+
+    .deck-card {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 108px;
+      height: 152px;
+      margin-left: -54px;
+      margin-top: -76px;
+      border-radius: 15px;
+      border: 2px solid rgba(255, 238, 185, .92);
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,.22) 0 2px, transparent 3px),
+        repeating-linear-gradient(135deg, rgba(255,255,255,.08) 0 5px, transparent 5px 12px),
+        linear-gradient(145deg, #f8efd2, #d8b85f);
+      box-shadow:
+        0 22px 34px rgba(0,0,0,.52),
+        0 5px 0 rgba(0,0,0,.16),
+        0 0 26px rgba(255, 222, 92, .22);
+      transform-style: preserve-3d;
+    }
+
+    .deck-card::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 11px;
+      border: 1px solid rgba(7, 72, 35, .28);
+    }
+
+    .deck-card::after {
+      content: "♠";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 36px;
+      font-weight: 950;
+      color: rgba(7, 72, 35, .62);
+      text-shadow: 0 2px 0 rgba(255,255,255,.25);
+    }
+
+    .deck-card.left {
+      animation: shuffleDeckLeft 1.05s cubic-bezier(.45,0,.25,1) infinite;
+      animation-delay: calc(var(--i) * -0.09s);
+    }
+
+    .deck-card.right {
+      animation: shuffleDeckRight 1.05s cubic-bezier(.45,0,.25,1) infinite;
+      animation-delay: calc(var(--i) * -0.09s);
+    }
+
+    .deck-card.center {
+      animation: shuffleDeckCenter 1.05s ease-in-out infinite;
+      animation-delay: calc(var(--i) * -0.07s);
+    }
+
+    .deck-shuffler.fast .deck-card.left,
+    .deck-shuffler.fast .deck-card.right,
+    .deck-shuffler.fast .deck-card.center {
+      animation-duration: .45s;
+    }
+
+    .deck-shuffler.fast .deck-card {
+      box-shadow:
+        0 24px 36px rgba(0,0,0,.56),
+        0 5px 0 rgba(0,0,0,.16),
+        0 0 40px rgba(255, 225, 92, .62),
+        0 0 78px rgba(255, 166, 24, .30);
+    }
+
+    @keyframes shuffleDeckLeft {
+      0%, 100% {
+        transform: translate3d(-6px, 0, calc(var(--i) * 1px)) rotateZ(-5deg) rotateY(0deg);
+      }
+      22% {
+        transform: translate3d(-88px, -18px, calc(var(--i) * 2px)) rotateZ(-19deg) rotateY(-18deg);
+      }
+      48% {
+        transform: translate3d(12px, 4px, calc(var(--i) * 3px)) rotateZ(4deg) rotateY(12deg);
+      }
+      72% {
+        transform: translate3d(-46px, 12px, calc(var(--i) * 2px)) rotateZ(-10deg) rotateY(-8deg);
+      }
+    }
+
+    @keyframes shuffleDeckRight {
+      0%, 100% {
+        transform: translate3d(6px, 0, calc(var(--i) * 1px)) rotateZ(5deg) rotateY(0deg);
+      }
+      22% {
+        transform: translate3d(88px, -18px, calc(var(--i) * 2px)) rotateZ(19deg) rotateY(18deg);
+      }
+      48% {
+        transform: translate3d(-12px, 4px, calc(var(--i) * 3px)) rotateZ(-4deg) rotateY(-12deg);
+      }
+      72% {
+        transform: translate3d(46px, 12px, calc(var(--i) * 2px)) rotateZ(10deg) rotateY(8deg);
+      }
+    }
+
+    @keyframes shuffleDeckCenter {
+      0%, 100% {
+        transform: translate3d(0, 0, calc(var(--i) * 1px)) rotateZ(0deg) scale(1);
+      }
+      25% {
+        transform: translate3d(0, -11px, calc(var(--i) * 2px)) rotateZ(2deg) scale(1.02);
+      }
+      50% {
+        transform: translate3d(0, 6px, calc(var(--i) * 3px)) rotateZ(-2deg) scale(.99);
+      }
+      75% {
+        transform: translate3d(0, -4px, calc(var(--i) * 2px)) rotateZ(1deg) scale(1.01);
+      }
+    }
+
+    .deck-warning {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 160px;
+      height: 205px;
+      transform: translate(-50%, -50%);
+      border-radius: 22px;
+      border: 2px solid rgba(255, 223, 103, .55);
+      box-shadow: 0 0 40px rgba(255, 210, 75, .40);
+      animation: deckWarning .45s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes deckWarning {
+      0%, 100% {
+        opacity: .25;
+        transform: translate(-50%, -50%) scale(.98);
+      }
+      50% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.08);
+      }
+    }
+
+    .card-3d {
+      transform-style: preserve-3d;
+      perspective: 1000px;
+    }
+
+    .flip-card {
+      transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(.2,.8,.2,1);
+    }
+
+    .flip-card.revealed {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      backface-visibility: hidden;
+    }
+
+    .card-front {
+      transform: rotateY(180deg);
+    }
+
+    .card-back-pattern {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255,255,255,.20) 0 2px, transparent 3px),
+        repeating-linear-gradient(135deg, rgba(255,255,255,.08) 0 5px, transparent 5px 12px),
+        linear-gradient(145deg, #f7ecd0, #d9be75);
+    }
+
+    .real-card {
+      box-shadow:
+        0 24px 36px rgba(0,0,0,.52),
+        0 6px 0 rgba(0,0,0,.16),
+        0 0 28px rgba(255, 220, 120, .13);
+    }
+
+    .face-card {
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 234, 168, .22), transparent 42%),
+        linear-gradient(145deg, #ffffff, #f3f0e7 58%, #ded8c6);
+    }
+
+    .face-card::before {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 12px;
+      border: 1px solid rgba(0,0,0,.08);
+      pointer-events: none;
+    }
+
+    .card-center-medallion {
+      position: absolute;
+      inset: 23%;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at 35% 25%, rgba(255,255,255,.95), rgba(255,255,255,.05) 35%),
+        radial-gradient(circle, rgba(255, 223, 112, .22), transparent 70%);
+      border: 1px solid rgba(0,0,0,.05);
+    }
+
+    .casino-chip {
+      --chip-main: #f8c43a;
+      --chip-dark: #9b5705;
+      --chip-light: #fbf2c0;
+
+      position: relative;
+      width: 50px;
+      height: 50px;
+      border-radius: 999px;
+      color: #061f11;
+      font-weight: 950;
+      font-size: 10px;
+      background:
+        radial-gradient(circle at 50% 50%, var(--chip-light) 0 29%, transparent 30%),
+        repeating-conic-gradient(
+          from 0deg,
+          var(--chip-main) 0deg 15deg,
+          #ffffff 15deg 22deg,
+          var(--chip-dark) 22deg 30deg,
+          var(--chip-main) 30deg 45deg
+        );
+      border: 3px solid var(--chip-dark);
+      box-shadow:
+        inset 0 4px 5px rgba(255,255,255,.72),
+        inset 0 -9px 12px rgba(0, 0, 0, .36),
+        0 15px 20px rgba(0,0,0,.50),
+        0 0 18px rgba(0,0,0,.35);
+      transition: .18s ease;
+    }
+
+    .casino-chip::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 999px;
+      border: 1.5px dashed rgba(0, 0, 0, .42);
+      pointer-events: none;
+    }
+
+    .casino-chip::after {
+      content: "";
+      position: absolute;
+      inset: 15px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, var(--chip-light), var(--chip-main));
+      box-shadow: inset 0 1px 2px rgba(255,255,255,.45);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .chip-5 {
+      --chip-main: #f6c23b;
+      --chip-dark: #8b4d00;
+      --chip-light: #fff0a6;
+    }
+
+    .chip-10 {
+      --chip-main: #1e78ff;
+      --chip-dark: #073c9c;
+      --chip-light: #b9dcff;
+    }
+
+    .chip-20 {
+      --chip-main: #e02f3f;
+      --chip-dark: #82101a;
+      --chip-light: #ffc1c7;
+    }
+
+    .chip-50 {
+      --chip-main: #f5f5f5;
+      --chip-dark: #b6922d;
+      --chip-light: #fff3a8;
+    }
+
+    .chip-100 {
+      --chip-main: #202020;
+      --chip-dark: #050505;
+      --chip-light: #d8d8d8;
+      color: #ffe37a;
+    }
+
+    .chip-500 {
+      --chip-main: #8b35ff;
+      --chip-dark: #46118f;
+      --chip-light: #d9c1ff;
+    }
+
+    .chip-1000 {
+      --chip-main: #19a65b;
+      --chip-dark: #07552a;
+      --chip-light: #aef5c9;
+    }
+
+    .casino-chip span {
+      position: relative;
+      z-index: 2;
+    }
+
+    .casino-chip:hover {
+      transform: translateY(-5px) scale(1.08) rotateZ(-2deg);
+      filter: brightness(1.10);
+    }
+
+    .casino-chip.active {
+      border-color: #fff4ad;
+      box-shadow:
+        inset 0 4px 5px rgba(255,255,255,.72),
+        inset 0 -9px 12px rgba(0, 0, 0, .36),
+        0 0 0 2px rgba(255,255,255,.90),
+        0 0 28px rgba(255, 221, 90, .92),
+        0 18px 24px rgba(0,0,0,.52);
+      transform: translateY(-4px) scale(1.04);
+    }
+
+    .floating-bet-btn {
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top, rgba(255,255,255,.22), transparent 34%),
+        linear-gradient(180deg, rgba(42, 168, 80, .94), rgba(5, 55, 24, .98));
+      box-shadow:
+        inset 0 1px 1px rgba(255,255,255,.38),
+        inset 0 -9px 16px rgba(0,0,0,.46),
+        0 17px 28px rgba(0,0,0,.52),
+        0 0 18px rgba(0,0,0,.35);
+      border: 1px solid rgba(255,255,255,.18);
+      backdrop-filter: blur(8px);
+      transition: .18s ease;
+    }
+
+    .floating-bet-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(120deg, transparent 20%, rgba(255,255,255,.20), transparent 80%);
+      transform: translateX(-130%);
+      transition: .35s ease;
+    }
+
+    .floating-bet-btn:hover::before {
+      transform: translateX(130%);
+    }
+
+    .floating-bet-btn:hover {
+      transform: translateY(-5px);
+      filter: brightness(1.15);
+    }
+
+    .floating-bet-btn:disabled {
+      opacity: .45;
+      transform: none;
+      filter: grayscale(.25);
+    }
+
+    .bet-pill {
+      background:
+        radial-gradient(circle at top, rgba(255, 230, 120, .10), transparent 48%),
+        linear-gradient(180deg, rgba(0, 26, 12, .68), rgba(0, 10, 5, .80));
+      border: 1px solid rgba(255,255,255,.12);
+      box-shadow:
+        0 13px 22px rgba(0,0,0,.38),
+        inset 0 1px 0 rgba(255,255,255,.07);
+      backdrop-filter: blur(8px);
+    }
+
+    .history-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .history-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255,230,126,.25);
+      border-radius: 999px;
+    }
+
+    .history-row-win {
+      box-shadow:
+        0 14px 26px rgba(0,0,0,.44),
+        0 0 28px rgba(255, 215, 85, .12),
+        inset 0 1px 0 rgba(255,255,255,.08);
+    }
+
+    .history-row-lose {
+      box-shadow:
+        0 14px 26px rgba(0,0,0,.44),
+        0 0 24px rgba(255, 70, 70, .08),
+        inset 0 1px 0 rgba(255,255,255,.06);
+    }
+
+    .mini-card {
+      width: 38px;
+      height: 52px;
+      border-radius: 10px;
+      background:
+        radial-gradient(circle at 50% 50%, rgba(255, 230, 160, .16), transparent 48%),
+        linear-gradient(180deg, #ffffff, #efefea);
+      border: 1.5px solid rgba(255,255,255,.88);
+      box-shadow: 0 7px 15px rgba(0,0,0,.30);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .mini-card-rank {
+      position: absolute;
+      left: 5px;
+      top: 4px;
+      font-size: 9px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .mini-card-suit {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 900;
+    }
+
+    .pulse-win {
+      animation: pulseWin 1s ease-in-out infinite;
+    }
+
+    @keyframes pulseWin {
+      0%, 100% {
+        filter: drop-shadow(0 0 0 rgba(255, 221, 92, 0));
+      }
+      50% {
+        filter: drop-shadow(0 0 20px rgba(255, 221, 92, .95));
+      }
+    }
+
+    .rush-shake {
+      animation: rushShake .34s ease-in-out;
+    }
+
+    @keyframes rushShake {
+      0% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      50% { transform: translateX(4px); }
+      75% { transform: translateX(-3px); }
+      100% { transform: translateX(0); }
+    }
+
+    .slide-up {
+      animation: slideUp .28s ease-out both;
+    }
+
+    @keyframes slideUp {
+      from {
+        opacity: 0;
+        transform: translateY(14px) scale(.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .win-effect {
+      animation: winGlow .9s ease-in-out 2;
+    }
+
+    @keyframes winGlow {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.25); }
+    }
+
+    .lose-effect {
+      animation: loseFlash .42s ease-in-out 2;
+    }
+
+    @keyframes loseFlash {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(.78) saturate(1.25); }
+    }
+
+    .floating-result {
+      pointer-events: none;
+      animation: floatResult 1.6s ease-out both;
+      text-shadow:
+        0 4px 14px rgba(0,0,0,.85),
+        0 0 22px currentColor;
+    }
+
+    @keyframes floatResult {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -35%) scale(.72);
+      }
+      18% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -88%) scale(1);
+      }
+    }
+
+    .spark {
+      position: absolute;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: #ffe27a;
+      box-shadow: 0 0 16px #ffe27a;
+      animation: sparkFly .9s ease-out both;
+      pointer-events: none;
+    }
+
+    @keyframes sparkFly {
+      from {
+        opacity: 1;
+        transform: translate(0,0) scale(1);
+      }
+      to {
+        opacity: 0;
+        transform: translate(var(--x), var(--y)) scale(.25);
+      }
+    }
+
+    .coin-pop {
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at 35% 25%, #fff7b8, #ffd64f 48%, #b87805);
+      border: 1px solid rgba(255,255,255,.48);
+      box-shadow: 0 0 14px rgba(255, 218, 80, .70);
+      animation: coinFly 1.2s ease-out both;
+      pointer-events: none;
+    }
+
+    @keyframes coinFly {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(.35) rotate(0deg);
+      }
+      16% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y))) scale(.95) rotate(540deg);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .mobile-compact-wrapper {
+        padding: 8px;
+      }
+
+      .mobile-header {
+        align-items: flex-start;
+        margin-bottom: 8px;
+      }
+
+      .mode-switch {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 7px;
+      }
+
+      .mode-btn {
+        min-width: 94px;
+        padding: 10px 12px;
+        border-radius: 15px;
+        font-size: 10px;
+        letter-spacing: .14em;
+      }
+
+      .timer-ring {
+        width: 56px;
+        height: 56px;
+      }
+
+      .deck-shuffle-stage {
+        height: 190px;
+      }
+
+      .deck-card {
+        width: 104px;
+        height: 146px;
+      }
+
+      .deck-shuffler {
+        width: 250px;
+      }
+
+      .mobile-card-gap {
+        gap: 8px;
+      }
+
+      .mobile-chip-grid {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 5px;
+      }
+
+      .casino-chip {
+        width: 38px;
+        height: 38px;
+        font-size: 9px;
+        border-width: 2px;
+        margin: auto;
+      }
+
+      .casino-chip::before {
+        inset: 5px;
+      }
+
+      .casino-chip::after {
+        inset: 12px;
+      }
+
+      .mobile-input {
+        margin-top: 9px;
+        padding-top: 9px;
+        padding-bottom: 9px;
+        border-radius: 14px;
+        font-size: 12px;
+      }
+
+      .mobile-selected-box {
+        margin-top: 10px;
+      }
+
+      .mobile-selected-label {
+        font-size: 9px;
+        letter-spacing: .18em;
+      }
+
+      .mobile-selected-value {
+        font-size: 22px;
+        line-height: 1;
+      }
+
+      .mobile-bet-type-title {
+        margin-top: 14px;
+        margin-bottom: 8px;
+      }
+
+      .mobile-bet-buttons {
+        gap: 7px;
+      }
+
+      .mobile-bet-button {
+        padding-top: 12px;
+        padding-bottom: 12px;
+        border-radius: 16px;
+      }
+
+      .burger-btn {
+        width: 48px;
+        height: 48px;
+        border-radius: 16px;
+      }
+
+      .game-menu {
+        right: 0;
+        width: 170px;
+      }
+
+      .menu-action {
+        font-size: 10px;
+        padding: 11px 12px;
+      }
+
+      .mini-card {
+        width: 33px;
+        height: 47px;
+      }
+
+      .mini-card-suit {
+        font-size: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div id="root"></div>
+
+  <script>
+const { useMemo, useState, useEffect, useRef } = React;
+const suits = [
+    { symbol: "♠", color: "text-slate-950" },
+    { symbol: "♥", color: "text-red-600" },
+    { symbol: "♦", color: "text-red-600" },
+    { symbol: "♣", color: "text-slate-950" },
+];
+const ranks = [
+    { label: "A", value: 1 },
+    { label: "2", value: 2 },
+    { label: "3", value: 3 },
+    { label: "4", value: 4 },
+    { label: "5", value: 5 },
+    { label: "6", value: 6 },
+    { label: "7", value: 7 },
+    { label: "8", value: 8 },
+    { label: "9", value: 9 },
+    { label: "10", value: 10 },
+    { label: "J", value: 11 },
+    { label: "Q", value: 12 },
+    { label: "K", value: 13 },
+];
+const playOptions = [5, 10, 20, 50, 100, 500, 1000];
+const playTypes = [
+    { id: "between", title: "IN / B/W", multiplier: 2 },
+    { id: "pair", title: "PAIR", multiplier: 3 },
+    { id: "trio", title: "TRIO", multiplier: 50 },
+];
+const PLAYING_SECONDS = 15;
+const BONUS_STEPS = [
+    { wins: 5, multiplier: 5 },
+];
+const DEALING_MS = 2500;
+const RESULT_MS = 1900;
+const MUSIC_SRC = "public/audio/rush_bg.mp3";
+const CHIP_SOUND_SRC = "public/audio/poker_chips.mp3";
+const RULES_IMG_SRC = "public/images/rules_rush.png";
+const CLASSIC_GAME_URL = "inbetween.html";
+const RUSH_GAME_URL = "rush.html";
+function makeDeck() {
+    const deck = [];
+    ranks.forEach(rank => {
+        suits.forEach(suit => {
+            deck.push({
+                id: `${rank.label}${suit.symbol}-${Math.random()}`,
+                rank: rank.label,
+                value: rank.value,
+                suit: suit.symbol,
+                color: suit.color,
+            });
+        });
+    });
+    return deck.sort(() => Math.random() - 0.5);
+}
+function drawThreeCards() {
+    const deck = makeDeck();
+    return [deck[0], deck[1], deck[2]];
+}
+function formatCoins(value) {
+    return Number(value).toLocaleString("en-US");
+}
+function chipLabel(value) {
+    if (value >= 1000)
+        return `${value / 1000}K`;
+    return value;
+}
+function chipClass(value) {
+    return `chip-${value}`;
+}
+
+function svgSuitColor(card) {
+    if (!card) return "#111827";
+    return String(card.color || "").includes("red") ? "#dc2626" : "#020617";
+}
+function CardBackSvg({ label, className }) {
+    return React.createElement("svg", {
+        className: className || "",
+        viewBox: "0 0 250 350",
+        xmlns: "http://www.w3.org/2000/svg",
+        role: "img",
+        "aria-label": label ? `${label} card back` : "Card back"
+    },
+        React.createElement("defs", null,
+            React.createElement("linearGradient", { id: "rushBackGold", x1: "0", y1: "0", x2: "1", y2: "1" },
+                React.createElement("stop", { offset: "0%", stopColor: "#fff7d1" }),
+                React.createElement("stop", { offset: "48%", stopColor: "#d6b05b" }),
+                React.createElement("stop", { offset: "100%", stopColor: "#7a4a09" })
+            ),
+            React.createElement("radialGradient", { id: "rushBackGlow", cx: "50%", cy: "48%", r: "55%" },
+                React.createElement("stop", { offset: "0%", stopColor: "#fff6bd", stopOpacity: ".45" }),
+                React.createElement("stop", { offset: "62%", stopColor: "#0a4a25", stopOpacity: ".20" }),
+                React.createElement("stop", { offset: "100%", stopColor: "#031b0d", stopOpacity: ".95" })
+            ),
+            React.createElement("pattern", { id: "rushBackPattern", width: "18", height: "18", patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" },
+                React.createElement("rect", { width: "18", height: "18", fill: "transparent" }),
+                React.createElement("path", { d: "M0 0H18", stroke: "#ffffff", strokeOpacity: ".13", strokeWidth: "4" })
+            )
+        ),
+        React.createElement("rect", { x: "5", y: "5", width: "240", height: "340", rx: "24", fill: "url(#rushBackGold)", stroke: "#fff0ad", strokeWidth: "6" }),
+        React.createElement("rect", { x: "18", y: "18", width: "214", height: "314", rx: "18", fill: "url(#rushBackGlow)", stroke: "#075b2f", strokeOpacity: ".65", strokeWidth: "3" }),
+        React.createElement("rect", { x: "26", y: "26", width: "198", height: "298", rx: "14", fill: "url(#rushBackPattern)", opacity: ".65" }),
+        React.createElement("circle", { cx: "125", cy: "175", r: "62", fill: "none", stroke: "#063f22", strokeOpacity: ".65", strokeWidth: "12" }),
+        React.createElement("circle", { cx: "125", cy: "175", r: "44", fill: "rgba(255,255,255,.13)", stroke: "#fff3bd", strokeOpacity: ".38", strokeWidth: "3" }),
+        React.createElement("text", { x: "125", y: "196", textAnchor: "middle", fontSize: "78", fontWeight: "900", fill: "#073f22", opacity: ".78" }, "♠"),
+        label ? React.createElement("text", { x: "28", y: "42", fontSize: "24", fontWeight: "900", fill: "#073f22", opacity: ".78" }, label) : null
+    );
+}
+function CardFaceSvg({ card, className }) {
+    if (!card) return null;
+    const suitColor = svgSuitColor(card);
+    return React.createElement("svg", {
+        className: className || "",
+        viewBox: "0 0 250 350",
+        xmlns: "http://www.w3.org/2000/svg",
+        role: "img",
+        "aria-label": `${card.rank} ${card.suit}`
+    },
+        React.createElement("defs", null,
+            React.createElement("linearGradient", { id: "rushFaceBg", x1: "0", y1: "0", x2: "1", y2: "1" },
+                React.createElement("stop", { offset: "0%", stopColor: "#ffffff" }),
+                React.createElement("stop", { offset: "58%", stopColor: "#f4f0e6" }),
+                React.createElement("stop", { offset: "100%", stopColor: "#d8d0bd" })
+            ),
+            React.createElement("radialGradient", { id: "rushFaceGlow", cx: "50%", cy: "50%", r: "60%" },
+                React.createElement("stop", { offset: "0%", stopColor: "#ffdf70", stopOpacity: ".22" }),
+                React.createElement("stop", { offset: "72%", stopColor: "#ffffff", stopOpacity: "0" })
+            )
+        ),
+        React.createElement("rect", { x: "5", y: "5", width: "240", height: "340", rx: "24", fill: "url(#rushFaceBg)", stroke: "#ffffff", strokeWidth: "6" }),
+        React.createElement("rect", { x: "18", y: "18", width: "214", height: "314", rx: "16", fill: "none", stroke: "#111827", strokeOpacity: ".10", strokeWidth: "3" }),
+        React.createElement("circle", { cx: "125", cy: "175", r: "72", fill: "url(#rushFaceGlow)" }),
+        React.createElement("text", { x: "26", y: "54", fontSize: "38", fontWeight: "900", fill: suitColor }, card.rank),
+        React.createElement("text", { x: "28", y: "92", fontSize: "34", fontWeight: "900", fill: suitColor }, card.suit),
+        React.createElement("g", { transform: "rotate(180 125 175)" },
+            React.createElement("text", { x: "26", y: "54", fontSize: "38", fontWeight: "900", fill: suitColor }, card.rank),
+            React.createElement("text", { x: "28", y: "92", fontSize: "34", fontWeight: "900", fill: suitColor }, card.suit)
+        ),
+        React.createElement("text", { x: "125", y: "208", textAnchor: "middle", fontSize: "112", fontWeight: "900", fill: suitColor }, card.suit)
+    );
+}
+function getBonusStep(streak) {
+    return BONUS_STEPS.find(step => step.wins === streak) || null;
+}
+function getNextBonusStep(streak) {
+    return BONUS_STEPS[0];
+}
+function getLowestRoundBet(currentBets) {
+    const activeBets = Object.values(currentBets).filter(amount => amount > 0);
+    if (activeBets.length === 0)
+        return 0;
+    return Math.min(...activeBets);
+}
+function DeckShuffle({ fast }) {
+    const cards = Array.from({ length: 18 }, (_, index) => index);
+    return (React.createElement("div", { className: "deck-shuffle-stage" },
+        React.createElement("div", { className: "deck-table-glow" }),
+        React.createElement("div", { className: `deck-shuffler ${fast ? "fast" : ""}` },
+            fast && React.createElement("div", { className: "deck-warning" }),
+            cards.map(index => {
+                const type = index % 3 === 0
+                    ? "left"
+                    : index % 3 === 1
+                        ? "right"
+                        : "center";
+                return (React.createElement("div", { key: index, className: `deck-card ${type}`, style: {
+                        "--i": index,
+                        zIndex: index + 1,
+                    } },
+                    React.createElement(CardBackSvg, { className: "h-full w-full", label: "" })
+                ));
+            }))));
+}
+function Card({ card, revealed, label, highlight }) {
+    return (React.createElement("div", { className: `card-3d relative w-[104px] h-[146px] sm:w-[128px] sm:h-[180px] md:w-[148px] md:h-[208px] ${highlight ? "pulse-win" : ""}` },
+        React.createElement("div", { className: `flip-card relative h-full w-full ${revealed ? "revealed" : ""}` },
+            React.createElement("div", { className: "real-card card-face absolute inset-0 overflow-hidden rounded-xl" },
+                React.createElement(CardBackSvg, { className: "h-full w-full", label: label })),
+            React.createElement("div", { className: "real-card card-front card-face absolute inset-0 overflow-hidden rounded-xl" },
+                card && React.createElement(CardFaceSvg, { card: card, className: "h-full w-full" })))));
+}
+function HistoryMiniCard({ card }) {
+    return (React.createElement("div", { className: "mini-card" },
+        React.createElement(CardFaceSvg, { card: card, className: "h-full w-full" })));
+}
+function App() {
+    const audioRef = useRef(null);
+    const chipAudioRef = useRef(null);
+    const [musicOn, setMusicOn] = useState(true);
+    const [musicReady, setMusicReady] = useState(false);
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [rulesOpen, setRulesOpen] = useState(false);
+    const [balance, setBalance] = useState(25000);
+    const [dealNo, setDealNo] = useState(1443);
+    const [selectedAmount, setSelectedAmount] = useState(50);
+    const [customAmount, setCustomAmount] = useState("");
+    const [bets, setBets] = useState({
+        between: 0,
+        pair: 0,
+        trio: 0,
+    });
+    const [cards, setCards] = useState(drawThreeCards());
+    const [revealed, setRevealed] = useState([false, false, false]);
+    const [phase, setPhase] = useState("betting");
+    const [countdown, setCountdown] = useState(PLAYING_SECONDS);
+    const [message, setMessage] = useState(null);
+    const [result, setResult] = useState(null);
+    const [effect, setEffect] = useState(null);
+    const [history, setHistory] = useState([]);
+    const [sparks, setSparks] = useState([]);
+    const [coins, setCoins] = useState([]);
+    const [consecutiveWins, setConsecutiveWins] = useState(0);
+    const [lastBonus, setLastBonus] = useState(null);
+    const totalPlay = useMemo(() => {
+        return bets.between + bets.pair + bets.trio;
+    }, [bets]);
+    const possiblePayout = useMemo(() => {
+        return {
+            between: bets.between * 2,
+            pair: bets.pair * 3,
+            trio: bets.trio * 50,
+        };
+    }, [bets]);
+    const totalPossiblePayout = useMemo(() => {
+        return possiblePayout.between + possiblePayout.pair + possiblePayout.trio;
+    }, [possiblePayout]);
+    const nextBonusStep = useMemo(() => getNextBonusStep(consecutiveWins), [consecutiveWins]);
+    function playMusic() {
+        const audio = audioRef.current;
+        if (!audio || !musicOn)
+            return;
+        audio.volume = 0.42;
+        audio.loop = true;
+        const playPromise = audio.play();
+        if (playPromise && typeof playPromise.then === "function") {
+            playPromise
+                .then(() => setMusicReady(true))
+                .catch(() => setMusicReady(false));
+        }
+    }
+    function playChipSound() {
+        const baseAudio = chipAudioRef.current;
+        if (!baseAudio)
+            return;
+        try {
+            const chipSound = baseAudio.cloneNode(true);
+            chipSound.volume = 0.85;
+            chipSound.currentTime = 0;
+            const playPromise = chipSound.play();
+            if (playPromise && typeof playPromise.catch === "function") {
+                playPromise.catch(() => {});
+            }
+        }
+        catch (error) {}
+    }
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio)
+            return;
+        audio.volume = 0.42;
+        audio.loop = true;
+        playMusic();
+        const startOnInteraction = () => {
+            if (musicOn) {
+                playMusic();
+            }
+            window.removeEventListener("click", startOnInteraction);
+            window.removeEventListener("touchstart", startOnInteraction);
+            window.removeEventListener("keydown", startOnInteraction);
+            window.removeEventListener("pointerdown", startOnInteraction);
+        };
+        window.addEventListener("click", startOnInteraction);
+        window.addEventListener("touchstart", startOnInteraction);
+        window.addEventListener("keydown", startOnInteraction);
+        window.addEventListener("pointerdown", startOnInteraction);
+        return () => {
+            window.removeEventListener("click", startOnInteraction);
+            window.removeEventListener("touchstart", startOnInteraction);
+            window.removeEventListener("keydown", startOnInteraction);
+            window.removeEventListener("pointerdown", startOnInteraction);
+        };
+    }, []);
+    useEffect(() => {
+        const audio = audioRef.current;
+        if (!audio)
+            return;
+        if (musicOn) {
+            playMusic();
+        }
+        else {
+            audio.pause();
+            setMusicReady(false);
+        }
+    }, [musicOn]);
+    useEffect(() => {
+        const handleKeyDown = (event) => {
+            if (event.key === "Escape") {
+                setMenuOpen(false);
+                setRulesOpen(false);
+            }
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+    }, []);
+
+    function toggleMusic() {
+        setMusicOn(prev => !prev);
+        setMenuOpen(false);
+    }
+    function openRules() {
+        playMusic();
+        setRulesOpen(true);
+        setMenuOpen(false);
+    }
+    function closeRules() {
+        setRulesOpen(false);
+    }
+    function goToClassic() {
+        playMusic();
+        window.location.href = CLASSIC_GAME_URL;
+    }
+    function goToRush() {
+        playMusic();
+        window.location.href = RUSH_GAME_URL;
+    }
+    function currentBetAmount() {
+        const parsedCustom = Number(customAmount);
+        if (parsedCustom > 0)
+            return Math.floor(parsedCustom);
+        return selectedAmount;
+    }
+    function showMessage(title, body) {
+        setMessage({ title, body });
+        setTimeout(() => {
+            setMessage(null);
+        }, 1600);
+    }
+    function createWinEffects() {
+        const nextSparks = Array.from({ length: 30 }, (_, index) => {
+            const angle = (Math.PI * 2 * index) / 30;
+            const distance = 70 + Math.random() * 80;
+            return {
+                id: `${Date.now()}-spark-${index}`,
+                x: `${Math.cos(angle) * distance}px`,
+                y: `${Math.sin(angle) * distance}px`,
+                left: `${45 + Math.random() * 10}%`,
+                top: `${43 + Math.random() * 14}%`,
+            };
+        });
+        const nextCoins = Array.from({ length: 18 }, (_, index) => {
+            const angle = (Math.PI * 2 * index) / 18;
+            const distance = 70 + Math.random() * 120;
+            return {
+                id: `${Date.now()}-coin-${index}`,
+                x: `${Math.cos(angle) * distance}px`,
+                y: `${Math.sin(angle) * distance - 40}px`,
+                left: `${48 + Math.random() * 4}%`,
+                top: `${48 + Math.random() * 4}%`,
+            };
+        });
+        setSparks(nextSparks);
+        setCoins(nextCoins);
+        setTimeout(() => {
+            setSparks([]);
+            setCoins([]);
+        }, 1250);
+    }
+    function resetForNextRound() {
+        setDealNo(prev => prev + 1);
+        setCards(drawThreeCards());
+        setRevealed([false, false, false]);
+        setBets({
+            between: 0,
+            pair: 0,
+            trio: 0,
+        });
+        setResult(null);
+        setEffect(null);
+        setMessage(null);
+        setLastBonus(null);
+        setCustomAmount("");
+        setCountdown(PLAYING_SECONDS);
+        setPhase("betting");
+    }
+    function addBet(type) {
+        if (phase !== "betting")
+            return;
+        playMusic();
+        const amount = currentBetAmount();
+        if (!amount || amount <= 0) {
+            showMessage("Invalid Amount", "Please choose or type a valid play amount.");
+            return;
+        }
+        if (balance < amount) {
+            showMessage("Not Enough Coins", "Your balance is not enough for this play.");
+            return;
+        }
+        playChipSound();
+        setBalance(prev => prev - amount);
+        setBets(prev => ({
+            ...prev,
+            [type]: prev[type] + amount,
+        }));
+        const selectedType = playTypes.find(b => b.id === type);
+        showMessage("Play Added", `${formatCoins(amount)} coins on ${selectedType.title} x${selectedType.multiplier}.`);
+    }
+    function evaluateRound(cardsNow) {
+        const [first, middle, third] = cardsNow;
+        const min = Math.min(first.value, third.value);
+        const max = Math.max(first.value, third.value);
+        const wins = {
+            between: middle.value > min && middle.value < max,
+            pair: middle.value === first.value || middle.value === third.value,
+            trio: first.value === middle.value && middle.value === third.value,
+        };
+        let baseWin = 0;
+        playTypes.forEach(type => {
+            if (wins[type.id] && bets[type.id] > 0) {
+                const payout = bets[type.id] * type.multiplier;
+                baseWin += payout;
+            }
+        });
+        const hasPlay = totalPlay > 0;
+        const roundStatus = !hasPlay ? "FOLD" : baseWin > 0 ? "WIN" : "LOSE";
+        let nextStreak = consecutiveWins;
+        if (roundStatus === "WIN") {
+            nextStreak = consecutiveWins + 1;
+        }
+        else if (roundStatus === "LOSE") {
+            nextStreak = 0;
+        }
+        const bonusStep = roundStatus === "WIN" ? getBonusStep(nextStreak) : null;
+        const lowestPlay = getLowestRoundBet(bets);
+        const bonusWin = bonusStep ? lowestPlay * bonusStep.multiplier : 0;
+        const totalWin = baseWin + bonusWin;
+        setConsecutiveWins(nextStreak);
+        setLastBonus(bonusStep ? {
+            streak: nextStreak,
+            multiplier: bonusStep.multiplier,
+            lowestBet: lowestPlay,
+            amount: bonusWin,
+        } : null);
+        if (totalWin > 0) {
+            setBalance(prev => prev + totalWin);
+        }
+        const nextResult = {
+            status: roundStatus.toLowerCase(),
+            amount: totalWin,
+            baseWin,
+            bonusWin,
+            text: !hasPlay
+                ? "FOLD"
+                : totalWin > 0
+                    ? `WIN +${formatCoins(totalWin)}`
+                    : "LOSE",
+            wins,
+        };
+        setResult(nextResult);
+        setEffect(roundStatus.toLowerCase());
+        if (roundStatus === "WIN") {
+            createWinEffects();
+        }
+        setHistory(prev => [
+            {
+                dealNo,
+                cards: cardsNow,
+                status: roundStatus,
+                totalWin,
+                baseWin,
+                bonusWin,
+                streak: nextStreak,
+            },
+            ...prev.slice(0, 9),
+        ]);
+    }
+    function startAutoDeal() {
+        if (phase !== "betting")
+            return;
+        playMusic();
+        setMessage(null);
+        setResult(null);
+        setEffect(null);
+        setPhase("dealing");
+        setRevealed([false, false, false]);
+        setTimeout(() => setRevealed([true, false, false]), 420);
+        setTimeout(() => setRevealed([true, false, true]), 1150);
+        setTimeout(() => setRevealed([true, true, true]), 1850);
+        setTimeout(() => {
+            evaluateRound(cards);
+            setPhase("result");
+            setTimeout(() => {
+                resetForNextRound();
+            }, RESULT_MS);
+        }, DEALING_MS);
+    }
+    useEffect(() => {
+        if (phase !== "betting")
+            return;
+        const timer = setInterval(() => {
+            setCountdown(prev => {
+                if (prev <= 1) {
+                    clearInterval(timer);
+                    setTimeout(() => startAutoDeal(), 0);
+                    return 0;
+                }
+                return prev - 1;
+            });
+        }, 1000);
+        return () => clearInterval(timer);
+    }, [phase, cards, bets, totalPlay]);
+    function getCardHighlight(index) {
+        if (!result || result.status !== "win")
+            return false;
+        if (result.wins.trio)
+            return true;
+        if (result.wins.pair && index === 1)
+            return true;
+        if (result.wins.between && index === 1)
+            return true;
+        return false;
+    }
+    const timerProgress = `${(countdown / PLAYING_SECONDS) * 100}%`;
+    const shuffleFast = phase === "betting" && countdown <= 3;
+    return (React.createElement("main", { className: "rush-bg w-full text-white" },
+        React.createElement("audio", { ref: audioRef, src: MUSIC_SRC, loop: true, preload: "auto" }),
+        React.createElement("audio", { ref: chipAudioRef, src: CHIP_SOUND_SRC, preload: "auto" }),
+        rulesOpen && React.createElement("div", { className: "rules-modal", onClick: closeRules },
+            React.createElement("div", { className: "rules-panel", onClick: event => event.stopPropagation() },
+                React.createElement("button", { type: "button", onClick: closeRules, className: "rules-close", "aria-label": "Close rules" }, "×"),
+                React.createElement("img", { src: RULES_IMG_SRC, alt: "Rush In-Between rules", className: "rules-img" }))),
+        React.createElement("span", { className: "ambient-orb", style: { left: "7%", top: "18%", animationDelay: "0s" } }),
+        React.createElement("span", { className: "ambient-orb", style: { left: "21%", top: "76%", animationDelay: "1.6s" } }),
+        React.createElement("span", { className: "ambient-orb", style: { left: "72%", top: "16%", animationDelay: ".8s" } }),
+        React.createElement("span", { className: "ambient-orb", style: { left: "88%", top: "68%", animationDelay: "2.2s" } }),
+        React.createElement("div", { className: "mobile-compact-wrapper relative z-10 min-h-screen w-full px-3 py-4 sm:px-6 lg:px-10" },
+            React.createElement("div", { className: "mx-auto flex max-w-6xl flex-col" },
+                React.createElement("header", { className: "mobile-header mb-4 flex items-center justify-between gap-3" },
+                    React.createElement("div", { className: "mode-switch" },
+                        React.createElement("button", { type: "button", onClick: goToRush, className: "mode-btn rush active" }, "Rush"),
+                        React.createElement("button", { type: "button", onClick: goToClassic, className: "mode-btn classic" }, "Classic")),
+                    React.createElement("div", { className: "flex items-center gap-2 sm:gap-3" },
+                        React.createElement("div", { className: "menu-wrap" },
+                            React.createElement("button", { type: "button", onClick: () => setMenuOpen(prev => !prev), className: "burger-btn flex items-center justify-center", "aria-label": "Open game menu" },
+                                React.createElement("div", { className: "burger-lines" },
+                                    React.createElement("span", null),
+                                    React.createElement("span", null),
+                                    React.createElement("span", null))),
+                            menuOpen && React.createElement("div", { className: "game-menu" },
+                                React.createElement("button", { type: "button", onClick: toggleMusic, className: `menu-action ${musicOn ? "" : "off"}` },
+                                    React.createElement("div", null, musicOn ? "♫ Music On" : "Music Off"),
+                                    React.createElement("div", { className: "mt-1 text-[9px] font-black tracking-[0.10em] text-white/65" }, musicOn ? musicReady ? "Playing" : "Tap to play" : "Tap to turn on")),
+                                React.createElement("button", { type: "button", onClick: openRules, className: "menu-action" },
+                                    React.createElement("div", null, "📜 Rules"),
+                                    React.createElement("div", { className: "mt-1 text-[9px] font-black tracking-[0.10em] text-white/65" }, "View guide")))),
+                        React.createElement("div", { className: `timer-ring flex items-center justify-center ${shuffleFast ? "danger" : ""}`, style: { "--progress": timerProgress } },
+                            React.createElement("div", { className: "text-center" },
+                                React.createElement("div", { className: "text-xl font-black text-amber-200 leading-none" }, phase === "betting" ? countdown : "•"),
+                                React.createElement("div", { className: "mt-1 text-[8px] font-black uppercase tracking-[0.14em] text-white/55" }, phase === "betting" ? "Play" : "Draw"))),
+                        React.createElement("div", { className: "coin-badge rounded-2xl px-3 py-2 text-right sm:px-4" },
+                            React.createElement("div", { className: "text-[9px] uppercase tracking-[0.22em] text-amber-200/80" }, "Coins"),
+                            React.createElement("div", { className: "text-lg font-black text-amber-300 sm:text-2xl" }, formatCoins(balance))))),
+                React.createElement("section", { className: `${effect === "win" ? "win-effect" : ""} ${effect === "lose" ? "lose-effect rush-shake" : ""} relative mb-5` },
+                    sparks.map(spark => (React.createElement("span", { key: spark.id, className: "spark", style: {
+                            left: spark.left,
+                            top: spark.top,
+                            "--x": spark.x,
+                            "--y": spark.y,
+                        } }))),
+                    coins.map(coin => (React.createElement("span", { key: coin.id, className: "coin-pop", style: {
+                            left: coin.left,
+                            top: coin.top,
+                            "--x": coin.x,
+                            "--y": coin.y,
+                        } }))),
+                    result && (React.createElement("div", { className: `floating-result absolute left-1/2 top-1/2 z-20 text-4xl font-black tracking-[0.08em] sm:text-6xl ${result.status === "win"
+                            ? "text-amber-300"
+                            : result.status === "lose"
+                                ? "text-red-300"
+                                : "text-white/80"}` }, result.text)),
+                    React.createElement("div", { className: "mb-3 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-white/85 sm:text-xs" },
+                        React.createElement("span", { className: "floating-text" },
+                            "Deal # ",
+                            dealNo),
+                        React.createElement("span", { className: "floating-text" }, phase === "betting"
+                            ? shuffleFast
+                                ? `Fast deck shuffle • ${countdown}s`
+                                : `Deck shuffling • ${countdown}s`
+                            : phase === "dealing"
+                                ? "Revealing cards..."
+                                : "Preparing next round...")),
+                    phase === "betting" ? (React.createElement(DeckShuffle, { fast: shuffleFast })) : (React.createElement("div", { className: "mobile-card-gap flex items-center justify-center gap-4 sm:gap-8 md:gap-12" },
+                        React.createElement(Card, { card: cards[0], revealed: revealed[0], label: "1ST", highlight: getCardHighlight(0) }),
+                        React.createElement(Card, { card: cards[1], revealed: revealed[1], label: "MID", highlight: getCardHighlight(1) }),
+                        React.createElement(Card, { card: cards[2], revealed: revealed[2], label: "3RD", highlight: getCardHighlight(2) }))),
+                    React.createElement("div", { className: "floating-text mt-4 text-center text-[11px] font-black uppercase tracking-[0.18em] text-amber-100/90 sm:text-xs" }, phase === "betting"
+                        ? shuffleFast
+                            ? "Final fast shuffle — reveal is coming"
+                            : "Deck is shuffling while playing is open"
+                        : phase === "dealing"
+                            ? "First card, third card, then middle card reveal"
+                            : "Next draw starts automatically"),
+                    React.createElement("div", { className: "mx-auto mt-2 flex max-w-md items-center justify-center gap-2 rounded-2xl border border-amber-200/20 bg-black/35 px-3 py-2 text-center text-[10px] font-black uppercase tracking-[0.14em] text-white/75 backdrop-blur-md sm:text-[11px]" },
+                        React.createElement("span", { className: "text-amber-200" },
+                            "Win Streak ",
+                            Math.min(consecutiveWins, 5),
+                            "/5"),
+                        React.createElement("span", { className: "text-white/35" }, "•"),
+                        React.createElement("span", null,
+                            "Bonus at 5 wins x5"),
+                        lastBonus && React.createElement("span", { className: "text-emerald-200" },
+                            " • Bonus +",
+                            formatCoins(lastBonus.amount))),
+                    message && (React.createElement("div", { className: "message-glass slide-up mx-auto mt-3 max-w-md rounded-2xl p-3 text-center" },
+                        React.createElement("div", { className: "text-base font-black text-white" }, message.title),
+                        React.createElement("div", { className: "mt-1 text-xs text-white/75 sm:text-sm" }, message.body)))),
+                React.createElement("section", { className: "mb-5" },
+                    React.createElement("div", { className: "section-title mb-3" }, "Play Amount"),
+                    React.createElement("div", { className: "mobile-chip-grid grid grid-cols-7 gap-2" }, playOptions.map(amount => (React.createElement("button", { key: amount, onClick: () => {
+                            if (phase !== "betting")
+                                return;
+                            playMusic();
+                            setSelectedAmount(amount);
+                            setCustomAmount("");
+                        }, disabled: phase !== "betting", className: `casino-chip ${chipClass(amount)} ${selectedAmount === amount && !customAmount ? "active" : ""}` },
+                        React.createElement("span", null, chipLabel(amount)))))),
+                    React.createElement("input", { value: customAmount, disabled: phase !== "betting", onFocus: playMusic, onChange: e => setCustomAmount(e.target.value.replace(/[^\d]/g, "")), placeholder: "Type custom play amount here", className: "floating-input mobile-input mt-4 w-full rounded-2xl px-4 py-3 text-center font-black text-emerald-950 placeholder:text-emerald-950/45 outline-none focus:border-amber-300 disabled:opacity-60 sm:py-4" }),
+                    React.createElement("div", { className: "mobile-selected-box mt-4 grid grid-cols-2 gap-3 text-center" },
+                        React.createElement("div", { className: "floating-stat rounded-2xl p-3 sm:p-4" },
+                            React.createElement("div", { className: "mobile-selected-label text-[10px] uppercase tracking-[0.20em] text-white/60 sm:text-[11px]" }, "Selected Play"),
+                            React.createElement("div", { className: "mobile-selected-value mt-1 text-2xl font-black text-amber-300 sm:text-3xl" }, formatCoins(currentBetAmount()))),
+                        React.createElement("div", { className: "floating-stat rounded-2xl p-3 sm:p-4" },
+                            React.createElement("div", { className: "mobile-selected-label text-[10px] uppercase tracking-[0.20em] text-white/60 sm:text-[11px]" }, "Payout"),
+                            React.createElement("div", { className: "mobile-selected-value mt-1 text-2xl font-black text-emerald-200 sm:text-3xl" }, formatCoins(totalPossiblePayout))))),
+                React.createElement("section", { className: "mb-5" },
+                    React.createElement("div", { className: "mobile-bet-type-title section-title mb-3" }, "Choose Play Type"),
+                    React.createElement("div", { className: "mobile-bet-buttons grid grid-cols-3 gap-2 sm:gap-3" }, playTypes.map(type => (React.createElement("button", { key: type.id, onClick: () => addBet(type.id), disabled: phase !== "betting", className: "floating-bet-btn mobile-bet-button rounded-2xl px-2 py-4 text-center transition" },
+                        React.createElement("div", { className: "relative z-10 text-xs font-black sm:text-lg" }, type.title),
+                        React.createElement("div", { className: "relative z-10 text-[10px] font-black text-amber-200 sm:text-xs" },
+                            "x",
+                            type.multiplier),
+                        React.createElement("div", { className: "relative z-10 mt-2 text-[10px] font-black uppercase tracking-[0.12em] text-white/65" },
+                            "Play ",
+                            formatCoins(bets[type.id])))))),
+                    React.createElement("div", { className: "mt-3 grid grid-cols-3 gap-2" }, playTypes.map(type => (React.createElement("div", { key: type.id, className: "bet-pill rounded-2xl p-3 text-center" },
+                        React.createElement("div", { className: "text-[10px] font-black uppercase tracking-[0.14em] text-white/55" }, type.title),
+                        React.createElement("div", { className: "mt-1 text-sm font-black text-amber-300" }, formatCoins(possiblePayout[type.id]))))))),
+                React.createElement("section", { className: "pb-6" },
+                    React.createElement("div", { className: "mb-3 flex items-center justify-between gap-3" },
+                        React.createElement("div", { className: "section-title" }, "Draw History"),
+                        React.createElement("div", { className: "rounded-full border border-white/10 bg-black/35 px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] text-white/65 backdrop-blur-md" }, "Auto Draw")),
+                    history.length === 0 ? (React.createElement("div", { className: "floating-history-card rounded-2xl px-4 py-5 text-center text-sm text-white/70" }, "History will appear after the first automatic draw.")) : (React.createElement("div", { className: "history-scroll max-h-[300px] space-y-3 overflow-y-auto pr-1" }, history.map((item, index) => (React.createElement("div", { key: `${item.dealNo}-${index}`, className: `floating-history-card rounded-2xl p-3 ${item.status === "WIN" ? "history-row-win" : "history-row-lose"}` },
+                        React.createElement("div", { className: "mb-3 flex items-center justify-between gap-3" },
+                            React.createElement("div", { className: "text-xs font-black uppercase tracking-[0.18em] text-amber-200" },
+                                "Deal # ",
+                                item.dealNo),
+                            React.createElement("div", { className: `rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-[0.18em] ${item.status === "WIN"
+                                    ? "bg-amber-400/20 text-amber-300"
+                                    : item.status === "LOSE"
+                                        ? "bg-red-400/15 text-red-200"
+                                        : "bg-white/10 text-white/70"}` }, item.status === "WIN" ? "★ WIN" : item.status)),
+                        React.createElement("div", { className: "flex items-center justify-between gap-3" },
+                            React.createElement("div", { className: "flex items-center gap-2" }, item.cards.map((card, i) => (React.createElement(HistoryMiniCard, { key: i, card: card })))),
+                            React.createElement("div", { className: "text-right" },
+                                React.createElement("div", { className: "text-[10px] uppercase tracking-[0.18em] text-white/45" }, "Win"),
+                                React.createElement("div", { className: `text-sm font-black ${item.totalWin > 0 ? "text-amber-300" : "text-white/45"}` }, item.totalWin > 0 ? `+${formatCoins(item.totalWin)}` : "0")))))))))))));
+}
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App, null));
+
+  </script>
+</body>
+</html>

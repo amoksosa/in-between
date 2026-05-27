@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>In Between Card Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --gold: #f3c455; --gold-light: #fff3bd; --red: #d7192b; --black: #111111;
+      --panel: rgba(2,5,3,.88); --win: #44ff91; --lose: #ff6262;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body, #root { width:100%; height:100%; min-height:100%; margin:0; overflow:hidden; background:#020502; color:white; font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    button { border:0; cursor:pointer; user-select:none; transition:transform .14s ease,filter .14s ease,opacity .14s ease; }
+    button:hover:not(:disabled) { transform:translateY(-2px) scale(1.025); filter:brightness(1.08); }
+    button:disabled { opacity:.38; cursor:not-allowed; filter:grayscale(.45); }
+
+    .game-app { width:100vw; height:100svh; min-height:100svh; position:relative; display:grid; place-items:center; overflow:hidden; background:radial-gradient(circle at 50% 0%,rgba(243,196,85,.15),transparent 32%),linear-gradient(180deg,#07120b 0%,#010301 45%,#000 100%); }
+    .table-zone { position:absolute; inset:0; width:100%; height:100%; display:grid; place-items:center; padding:0; overflow:hidden; }
+    .table-wrap { position:relative; width:min(100vw,calc(100svh * 1448/1086)); aspect-ratio:1448/1086; max-width:100vw; max-height:100svh; overflow:hidden; border-radius:0; background:#061008; box-shadow:0 24px 80px rgba(0,0,0,.65),0 0 0 1px rgba(255,232,148,.14); }
+    .table-image { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; user-select:none; pointer-events:none; }
+    .table-shade { position:absolute; inset:0; background:radial-gradient(circle at 50% 50%,transparent 0 42%,rgba(0,0,0,.12) 74%,rgba(0,0,0,.26) 100%),linear-gradient(180deg,rgba(0,0,0,.03),rgba(0,0,0,.12)); pointer-events:none; z-index:2; }
+    .mobile-top-safe-band { display:none; }
+
+
+    /* ---- GAME MODE BUTTONS ---- */
+    .game-mode-switch {
+      position:absolute;
+      left:50%;
+      top:calc(max(10px,env(safe-area-inset-top)) + 92px);
+      transform:translateX(-50%);
+      z-index:1001;
+      display:grid;
+      grid-template-columns:1fr;
+      align-items:center;
+      justify-items:stretch;
+      gap:8px;
+    }
+    .game-mode-btn {
+      position:relative;
+      min-width:120px;
+      width:120px;
+      overflow:hidden;
+      border-radius:18px;
+      padding:12px 16px;
+      text-align:center;
+      font-size:clamp(10px,.9vw,13px);
+      font-weight:1000;
+      letter-spacing:.14em;
+      text-transform:uppercase;
+      color:#ffffff;
+      border:1px solid rgba(255,255,255,.18);
+      box-shadow:
+        0 14px 28px rgba(0,0,0,.48),
+        inset 0 1px 0 rgba(255,255,255,.28),
+        inset 0 -8px 14px rgba(0,0,0,.38);
+      backdrop-filter:blur(10px);
+      transition:.18s ease;
+      text-shadow:0 2px 8px rgba(0,0,0,.85);
+    }
+    .game-mode-btn::before {
+      content:"";
+      position:absolute;
+      inset:0;
+      background:linear-gradient(120deg,transparent 20%,rgba(255,255,255,.26),transparent 80%);
+      transform:translateX(-130%);
+      transition:.4s ease;
+    }
+    .game-mode-btn:hover::before {
+      transform:translateX(130%);
+    }
+    .game-mode-btn:hover {
+      transform:translateY(-3px) scale(1.025);
+      filter:brightness(1.12);
+    }
+    .game-mode-btn.rush {
+      background:
+        radial-gradient(circle at top,rgba(255,255,255,.22),transparent 34%),
+        linear-gradient(180deg,#f7c94d,#b36b09 56%,#663700);
+      color:#fff7d1;
+    }
+    .game-mode-btn.classic {
+      background:
+        radial-gradient(circle at top,rgba(255,255,255,.18),transparent 34%),
+        linear-gradient(180deg,rgba(38,158,78,.94),rgba(5,58,26,.98));
+      color:#eaffef;
+    }
+    .game-mode-btn.active {
+      box-shadow:
+        0 0 0 2px rgba(255,255,255,.76),
+        0 0 28px rgba(255,221,90,.86),
+        0 18px 28px rgba(0,0,0,.52),
+        inset 0 1px 0 rgba(255,255,255,.32),
+        inset 0 -8px 14px rgba(0,0,0,.36);
+      transform:translateY(-2px);
+    }
+
+    /* ---- HUD ---- */
+    .hud { position:absolute; top:max(10px,env(safe-area-inset-top)); left:50%; transform:translateX(-50%); z-index:30; display:flex; align-items:stretch; justify-content:center; gap:clamp(6px,.9vw,12px); width:min(92%,560px); padding:clamp(6px,.8vw,10px); border-radius:26px; background:rgba(4,8,5,.80); border:1px solid rgba(255,232,148,.34); backdrop-filter:blur(10px); box-shadow:0 14px 32px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.12); }
+    .hud-box { flex:1 1 0; min-width:0; padding:clamp(7px,.75vw,10px) clamp(8px,1vw,14px); border-radius:18px; text-align:center; background:linear-gradient(180deg,rgba(255,255,255,.14),rgba(0,0,0,.42)); border:1px solid rgba(255,232,148,.24); color:#fff7d7; font-weight:950; font-size:clamp(11px,1vw,16px); line-height:1.08; box-shadow:inset 0 1px 0 rgba(255,255,255,.08); }
+    .hud-box small { display:block; margin-bottom:3px; font-size:clamp(7px,.62vw,9px); text-transform:uppercase; letter-spacing:.16em; color:rgba(255,243,205,.80); font-weight:900; }
+    .hud-val { display:flex; align-items:center; justify-content:center; gap:4px; font-weight:1000; }
+    .hud-countdown { position:relative; overflow:hidden; background:radial-gradient(circle at 50% 0%,rgba(255,232,148,.24),transparent 48%),linear-gradient(180deg,rgba(243,196,85,.24),rgba(0,0,0,.52)); border-color:rgba(255,232,148,.66); box-shadow:0 0 0 1px rgba(255,232,148,.18),0 0 24px rgba(243,196,85,.28),inset 0 1px 0 rgba(255,255,255,.18); animation:hudCountdownGlow 1.15s ease-in-out infinite; }
+    .hud-countdown::before { content:""; position:absolute; inset:-55%; background:conic-gradient(transparent,rgba(255,232,148,.34),transparent 34%); animation:hudCountdownSweep 2.2s linear infinite; opacity:.75; }
+    .hud-countdown small,.hud-countdown .hud-countdown-value,.hud-countdown .hud-countdown-phase { position:relative; z-index:1; }
+    .hud-countdown .hud-countdown-value { display:block; color:var(--gold-light); font-size:clamp(20px,2.6vw,40px); line-height:.9; font-weight:1000; text-shadow:0 3px 14px rgba(0,0,0,.78),0 0 18px rgba(243,196,85,.72); animation:hudCountdownPop .9s cubic-bezier(.16,.9,.2,1) infinite; }
+    .hud-countdown .hud-countdown-phase { display:block; margin-top:4px; color:rgba(255,255,255,.84); font-size:clamp(7px,.64vw,10px); line-height:1; letter-spacing:.08em; text-transform:uppercase; font-weight:950; }
+    .hud-countdown.urgent { border-color:rgba(255,98,98,.88); background:radial-gradient(circle at 50% 0%,rgba(255,98,98,.30),transparent 52%),linear-gradient(180deg,rgba(255,98,98,.26),rgba(0,0,0,.58)); box-shadow:0 0 0 2px rgba(255,98,98,.20),0 0 28px rgba(255,98,98,.52),inset 0 1px 0 rgba(255,255,255,.18); animation:hudCountdownUrgent .45s ease-in-out infinite; }
+    @keyframes hudCountdownGlow { 0%,100%{transform:scale(1);filter:brightness(1);}50%{transform:scale(1.035);filter:brightness(1.16);} }
+    @keyframes hudCountdownUrgent { 0%,100%{transform:scale(1);filter:brightness(1);}50%{transform:scale(1.075);filter:brightness(1.28);} }
+    @keyframes hudCountdownSweep { to{transform:rotate(360deg);} }
+    @keyframes hudCountdownPop { 0%,100%{transform:scale(1);}50%{transform:scale(1.12);} }
+
+
+    .hud-shell {
+      position:absolute;
+      top:max(10px,env(safe-area-inset-top));
+      left:50%;
+      transform:translateX(-50%);
+      z-index:1001;
+      width:min(92%,560px);
+      pointer-events:none;
+    }
+
+    .hud-shell .hud {
+      position:relative;
+      top:auto;
+      left:auto;
+      transform:none;
+      z-index:auto;
+      width:100%;
+      pointer-events:auto;
+    }
+
+    .balance-mode-external {
+      position:absolute;
+      top:0;
+      left:calc(-128px - clamp(8px,1vw,14px));
+      width:128px;
+      display:grid;
+      grid-template-columns:1fr;
+      gap:8px;
+      pointer-events:auto;
+    }
+
+    .balance-mode-external .game-mode-btn {
+      width:100%;
+      min-width:0;
+      padding:10px 11px;
+      border-radius:15px;
+      font-size:clamp(8px,.72vw,11px);
+      letter-spacing:.11em;
+    }
+
+    /*  CHIP ICON (SVG inline as bg)  */
+    .chip-icon { display:inline-flex; align-items:center; justify-content:center; vertical-align:middle; width:1.1em; height:1.1em; flex-shrink:0; }
+    .chip-icon svg { width:100%; height:100%; }
+
+    /*  CARDS  */
+    .card-anchor { position:absolute; z-index:12; display:grid; place-items:center; width:clamp(74px,8.9vw,142px); aspect-ratio:2.5/3.5; transform:translate(-50%,-50%); border-radius:10%; }
+    .low-anchor { left:35.5%; top:31.5%; }
+    .high-anchor { left:64.5%; top:31.5%; }
+    .middle-anchor { left:50%; top:61.5%; }
+    .slot-label { position:absolute; left:50%; top:-15%; transform:translateX(-50%); z-index:15; padding:.28em .95em; border-radius:999px; background:rgba(0,0,0,.82); border:1px solid rgba(247,196,85,.72); color:var(--gold-light); font-size:clamp(7px,.78vw,11px); font-weight:950; letter-spacing:.22em; text-transform:uppercase; text-shadow:0 1px 0 rgba(0,0,0,.8); }
+    .card-placeholder { width:100%; height:100%; border-radius:10%; border:2px dashed rgba(255,232,148,.62); background:rgba(0,0,0,.10); box-shadow:inset 0 0 20px rgba(0,0,0,.26),0 0 14px rgba(247,196,85,.08); }
+    .playing-card { position:relative; width:100%; height:100%; border-radius:10%; background:linear-gradient(135deg,#fff,#fff 48%,#e9e9e9); color:var(--black); border:1px solid rgba(0,0,0,.24); box-shadow:0 1.2vw 2.2vw rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.86); overflow:hidden; }
+    .playing-card.card-enter { animation:cardIn .38s cubic-bezier(.16,.9,.2,1) both; transform-origin:center center; will-change:transform,opacity,filter; }
+    .playing-card.red { color:var(--red); }
+    .playing-card.black { color:#0d0d0d; }
+    .playing-card.win { animation:winCard .9s ease 1 both; }
+    .playing-card.lose { animation:loseCard .42s ease 1 both; }
+    .card-corner { position:absolute; font-weight:1000; font-size:clamp(12px,1.85vw,27px); line-height:.88; text-align:center; }
+    .card-corner.top { top:9%; left:10%; }
+    .card-corner.bottom { right:10%; bottom:9%; transform:rotate(180deg); }
+    .card-suit { position:absolute; inset:0; display:grid; place-items:center; font-size:clamp(34px,5vw,76px); }
+    .back-card { width:100%; height:100%; display:grid; place-items:center; border-radius:10%; background:radial-gradient(circle at 50% 50%,rgba(255,230,120,.16),transparent 28%),repeating-linear-gradient(45deg,rgba(255,255,255,.10) 0 5px,transparent 5px 10px),linear-gradient(135deg,#b90017,#d41725 52%,#7e0610); border:2px solid rgba(255,245,210,.88); color:#ffe991; font-size:clamp(24px,4vw,62px); font-weight:1000; box-shadow:0 1.2vw 2.2vw rgba(0,0,0,.46),inset 0 0 0 6px rgba(255,232,148,.25); }
+    .back-card.card-enter { animation:cardIn .38s cubic-bezier(.16,.9,.2,1) both; transform-origin:center center; will-change:transform,opacity,filter; }
+
+    /*  RESULT POP  */
+    .result-pop { position:absolute; z-index:40; left:50%; top:48%; transform:translate(-50%,-50%); font-size:clamp(42px,8vw,118px); font-weight:1000; letter-spacing:-.06em; line-height:1; text-shadow:0 10px 28px rgba(0,0,0,.7); animation:resultIn 1.15s cubic-bezier(.18,.9,.22,1) forwards; pointer-events:none; }
+    .result-pop.win { color:var(--win); }
+    .result-pop.lose { color:var(--lose); }
+    .result-pop.fold { color:rgba(255,220,80,.9); }
+
+    /*  WIN / LOSE / FOLD EFFECTS  */
+    .win-effect-overlay { position:absolute; inset:0; z-index:38; pointer-events:none; overflow:hidden; }
+    .win-particle { position:absolute; width:var(--sz); height:var(--sz); border-radius:var(--br); background:var(--c); left:var(--lx); top:-10px; opacity:0; animation:confettiFall var(--dur) ease-in var(--del) forwards; transform:rotate(var(--rot)); }
+    @keyframes confettiFall { 0%{opacity:1;transform:translateY(0) rotate(var(--rot)) scale(1);}80%{opacity:1;}100%{opacity:0;transform:translateY(var(--fy)) rotate(calc(var(--rot) + var(--spin))) scale(.4);} }
+    .win-glow-ring { position:absolute; left:50%; top:50%; z-index:37; pointer-events:none; width:clamp(180px,26vw,340px); height:clamp(180px,26vw,340px); margin-left:calc(clamp(180px,26vw,340px)/-2); margin-top:calc(clamp(180px,26vw,340px)/-2); border-radius:50%; border:4px solid rgba(68,255,145,.78); box-shadow:0 0 60px rgba(68,255,145,.55),inset 0 0 40px rgba(68,255,145,.20); animation:winRingPop .85s cubic-bezier(.16,.9,.2,1) forwards; }
+    @keyframes winRingPop { 0%{transform:scale(.3);opacity:0;}45%{transform:scale(1.1);opacity:1;}75%{transform:scale(.98);opacity:.9;}100%{transform:scale(1.28);opacity:0;} }
+    .lose-effect-overlay { position:absolute; inset:0; z-index:38; pointer-events:none; background:radial-gradient(ellipse at center,transparent 30%,rgba(215,25,43,.72) 100%); animation:loseVignetteIn .62s ease forwards; }
+    @keyframes loseVignetteIn { 0%{opacity:0;}18%{opacity:1;}100%{opacity:0;} }
+    .lose-flash-lines { position:absolute; inset:0; z-index:37; pointer-events:none; overflow:hidden; }
+    .lose-line { position:absolute; width:100%; height:2px; background:rgba(255,98,98,.55); left:0; top:var(--ty); animation:loseLine .52s ease var(--del) forwards; opacity:0; }
+    @keyframes loseLine { 0%{opacity:0;transform:scaleX(0);}25%{opacity:1;transform:scaleX(1);}100%{opacity:0;transform:scaleX(1.3);} }
+    .fold-effect-overlay { position:absolute; inset:0; z-index:38; pointer-events:none; background:radial-gradient(ellipse at center,rgba(160,160,160,.26) 0%,transparent 70%); animation:foldMist .9s ease forwards; }
+    @keyframes foldMist { 0%{opacity:0;}30%{opacity:1;}100%{opacity:0;} }
+    .fold-cards-drift { position:absolute; inset:0; z-index:37; pointer-events:none; overflow:hidden; }
+    .fold-card-sprite { position:absolute; font-size:clamp(18px,3vw,38px); opacity:0; left:var(--lx); top:20%; animation:foldCardDrift 1.1s ease var(--del) forwards; }
+    @keyframes foldCardDrift { 0%{opacity:0;transform:translateY(0) rotate(0deg);}20%{opacity:.85;}100%{opacity:0;transform:translateY(120px) rotate(var(--rot));} }
+
+    /*  CONTROL ZONE  */
+    .control-zone { position:absolute; z-index:60; left:50%; bottom:max(14px,env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(96vw,1180px); min-height:0; padding:0; display:grid; place-items:center; overflow:visible; pointer-events:none; }
+    .control-zone * { pointer-events:auto; }
+    .control-panel { width:min(100%,720px); max-height:100%; display:grid; grid-template-columns:1fr; align-items:center; justify-items:center; gap:clamp(8px,1.3vw,18px); padding:clamp(10px,1.4vw,18px); border-radius:28px; background:radial-gradient(circle at 50% 0%,rgba(255,232,148,.10),transparent 36%),rgba(2,5,3,.76); border:1px solid rgba(255,232,148,.24); box-shadow:0 20px 54px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.10); backdrop-filter:blur(10px); }
+    .chip-row,.action-row { display:flex; align-items:center; justify-content:center; gap:clamp(7px,.9vw,12px); flex-wrap:wrap; }
+    .chip { width:clamp(54px,5.5vw,82px); height:clamp(54px,5.5vw,82px); border-radius:50%; position:relative; display:grid; place-items:center; color:#151515; font-weight:1000; font-size:clamp(10px,.9vw,14px); text-shadow:none; border:3px solid rgba(255,255,255,.78); box-shadow:0 12px 22px rgba(0,0,0,.34),inset 0 0 0 5px rgba(255,255,255,.15),inset 0 0 0 13px rgba(0,0,0,.08); }
+    .chip::before { content:""; position:absolute; inset:6px; border-radius:50%; border:2px dashed rgba(255,255,255,.66); }
+    .chip::after { content:""; position:absolute; inset:18px; border-radius:50%; background:rgba(255,255,255,.92); box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); }
+    .chip span { position:relative; z-index:1; }
+    .chip.red { background:conic-gradient(#d92828 0 10%,#fff 10% 16%,#d92828 16% 28%,#fff 28% 34%,#d92828 34% 46%,#fff 46% 52%,#d92828 52% 64%,#fff 64% 70%,#d92828 70% 82%,#fff 82% 88%,#d92828 88% 100%); }
+    .chip.blue { background:conic-gradient(#2457d6 0 10%,#fff 10% 16%,#2457d6 16% 28%,#fff 28% 34%,#2457d6 34% 46%,#fff 46% 52%,#2457d6 52% 64%,#fff 64% 70%,#2457d6 70% 82%,#fff 82% 88%,#2457d6 88% 100%); }
+    .chip.black { background:conic-gradient(#151515 0 10%,#fff 10% 16%,#151515 16% 28%,#fff 28% 34%,#151515 34% 46%,#fff 46% 52%,#151515 52% 64%,#fff 64% 70%,#151515 70% 82%,#fff 82% 88%,#151515 88% 100%); }
+    .chip.gold { background:conic-gradient(#d7ad38 0 10%,#fff 10% 16%,#d7ad38 16% 28%,#fff 28% 34%,#d7ad38 34% 46%,#fff 46% 52%,#d7ad38 52% 64%,#fff 64% 70%,#d7ad38 70% 82%,#fff 82% 88%,#d7ad38 88% 100%); }
+    .btn { min-width:clamp(96px,9vw,142px); padding:clamp(10px,1vw,14px) clamp(13px,1.4vw,20px); border-radius:999px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); box-shadow:0 12px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.52); text-transform:uppercase; letter-spacing:.06em; font-size:clamp(10px,.85vw,13px); font-weight:1000; white-space:nowrap; }
+    .btn.dark { color:var(--gold-light); background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.60)); border-color:rgba(255,232,148,.32); }
+
+    /*  BET PANEL  */
+    .bet-panel { width:min(100%,620px); display:grid; grid-template-columns:1fr auto; gap:10px; align-items:center; padding:10px 12px; border-radius:22px; background:radial-gradient(circle at 50% 0%,rgba(255,232,148,.12),transparent 44%),rgba(0,0,0,.34); border:1px solid rgba(255,232,148,.22); box-shadow:inset 0 1px 0 rgba(255,255,255,.08); }
+    .bet-current { min-width:0; text-align:left; color:rgba(255,255,255,.86); font-size:clamp(10px,.9vw,13px); font-weight:900; line-height:1.1; }
+    .bet-current small { display:block; margin-bottom:3px; color:rgba(255,243,205,.72); font-size:clamp(7px,.66vw,9px); letter-spacing:.18em; text-transform:uppercase; font-weight:1000; }
+    .bet-current strong { display:flex; align-items:center; gap:5px; color:var(--gold-light); font-size:clamp(18px,1.9vw,31px); line-height:1; font-weight:1000; text-shadow:0 2px 12px rgba(243,196,85,.34); }
+    .bet-current.pulse strong { animation:betPulse .52s cubic-bezier(.16,.9,.2,1); }
+    .bet-hint { display:flex; flex-wrap:wrap; gap:2px; align-items:center; margin-top:3px; color:rgba(255,255,255,.58); font-size:clamp(8px,.76vw,11px); font-weight:800; }
+    .bet-custom-form { display:flex; align-items:center; justify-content:flex-end; gap:8px; }
+    .bet-input-wrap { position:relative; width:clamp(116px,14vw,170px); }
+    .bet-input-prefix { position:absolute; left:10px; top:50%; transform:translateY(-50%); pointer-events:none; z-index:1; display:flex; align-items:center; }
+    .bet-input { width:100%; height:42px; padding:0 12px 0 32px; border-radius:999px; outline:none; color:var(--gold-light); background:rgba(0,0,0,.50); border:1px solid rgba(255,232,148,.34); box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 8px 18px rgba(0,0,0,.24); font-size:clamp(12px,1vw,15px); font-weight:1000; }
+    .bet-input::placeholder { color:rgba(255,243,205,.42); }
+    .bet-input:focus { border-color:rgba(255,232,148,.72); box-shadow:0 0 0 3px rgba(243,196,85,.16),inset 0 1px 0 rgba(255,255,255,.10); }
+    .bet-submit { min-width:74px; height:42px; padding:0 15px; border-radius:999px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); box-shadow:0 10px 20px rgba(0,0,0,.30),inset 0 1px 0 rgba(255,255,255,.52); text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:1000; white-space:nowrap; }
+    .bet-pop { position:absolute; z-index:45; left:50%; top:70%; transform:translate(-50%,-50%); padding:8px 18px; border-radius:999px; color:var(--gold-light); background:rgba(0,0,0,.76); border:1px solid rgba(255,232,148,.54); box-shadow:0 12px 28px rgba(0,0,0,.46),0 0 22px rgba(243,196,85,.22); font-size:clamp(18px,2.1vw,34px); line-height:1; font-weight:1000; pointer-events:none; animation:betPop .9s cubic-bezier(.16,.9,.2,1) forwards; text-shadow:0 2px 10px rgba(0,0,0,.7); display:flex; align-items:center; gap:6px; }
+    @keyframes betPulse { 0%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(243,196,85,0));}45%{transform:scale(1.18);filter:drop-shadow(0 0 16px rgba(243,196,85,.88));}100%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(243,196,85,0));} }
+    @keyframes betPop { 0%{opacity:0;transform:translate(-50%,-42%) scale(.78);}18%{opacity:1;transform:translate(-50%,-58%) scale(1.08);}72%{opacity:1;transform:translate(-50%,-78%) scale(1);}100%{opacity:0;transform:translate(-50%,-98%) scale(.96);} }
+
+
+    /*  SAME-RANK HIGHER / LOWER CHOICE  */
+    .direction-choice { width:min(100%,620px); display:grid; grid-template-columns:1fr; gap:10px; padding:12px; border-radius:22px; background:radial-gradient(circle at 50% 0%,rgba(255,232,148,.14),transparent 44%),rgba(0,0,0,.38); border:1px solid rgba(255,232,148,.26); box-shadow:inset 0 1px 0 rgba(255,255,255,.08); text-align:center; }
+    .direction-title { color:var(--gold-light); font-size:clamp(12px,1vw,16px); font-weight:1000; text-transform:uppercase; letter-spacing:.12em; }
+    .direction-subtitle { color:rgba(255,255,255,.78); font-size:clamp(10px,.85vw,13px); font-weight:850; line-height:1.35; }
+    .direction-buttons { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
+    .direction-button { min-width:clamp(112px,11vw,156px); padding:12px 18px; border-radius:999px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); box-shadow:0 12px 26px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.52); text-transform:uppercase; letter-spacing:.08em; font-size:clamp(11px,.9vw,14px); font-weight:1000; }
+    .direction-button.lower { color:var(--gold-light); background:linear-gradient(180deg,rgba(255,255,255,.12),rgba(0,0,0,.64)); border-color:rgba(255,232,148,.36); }
+
+    /*  RULES IMAGE MODAL  */
+    .rules-modal-backdrop { position:absolute; inset:0; z-index:1300; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.64); backdrop-filter:blur(5px); }
+    .rules-modal { width:min(94vw,980px); max-height:min(92svh,920px); overflow:hidden; border-radius:26px; background:radial-gradient(circle at 50% 0%,rgba(255,232,148,.14),transparent 38%),rgba(4,8,5,.96); border:1px solid rgba(255,232,148,.40); box-shadow:0 26px 90px rgba(0,0,0,.78),inset 0 1px 0 rgba(255,255,255,.10); color:white; }
+    .rules-modal-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border-bottom:1px solid rgba(255,232,148,.18); }
+    .rules-modal-title { margin:0; color:var(--gold-light); font-size:clamp(14px,1.2vw,19px); text-transform:uppercase; letter-spacing:.16em; font-weight:1000; }
+    .rules-close { min-width:84px; padding:8px 14px; border-radius:999px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:1000; }
+    .rules-image-wrap { max-height:calc(min(92svh,920px) - 58px); overflow:auto; padding:10px; }
+    .rules-image { width:100%; height:auto; display:block; border-radius:18px; box-shadow:0 16px 42px rgba(0,0,0,.45); }
+
+    /*  POT CENTER  */
+    .pot-center { position:absolute; left:50%; top:38%; transform:translate(-50%,-50%); z-index:10; width:clamp(130px,15vw,200px); height:clamp(110px,13vw,170px); display:grid; place-items:center; pointer-events:none; perspective:900px; }
+    .pot-area { position:relative; width:100%; height:100%; display:grid; place-items:center; perspective:900px; }
+    .pot-felt-shadow { position:absolute; width:90%; height:58%; border-radius:50%; background:radial-gradient(ellipse,rgba(0,0,0,.42),rgba(0,0,0,.16) 45%,transparent 72%); transform:translateY(26px) rotateX(58deg); filter:blur(2px); }
+    .pot-glow { position:absolute; width:82%; height:73%; border-radius:50%; background:radial-gradient(ellipse,rgba(247,195,79,.28),rgba(247,195,79,.08) 44%,transparent 70%); filter:blur(10px); opacity:.65; animation:potPulse 1.6s ease-in-out infinite; }
+    .pot-amount-badge { position:absolute; left:50%; bottom:-8px; transform:translateX(-50%); z-index:90; padding:4px 11px; border-radius:999px; background:rgba(0,0,0,.82); border:1px solid rgba(255,232,148,.50); color:var(--gold-light); font-size:clamp(9px,.88vw,13px); font-weight:1000; white-space:nowrap; box-shadow:0 6px 18px rgba(0,0,0,.42); letter-spacing:.04em; display:flex; align-items:center; gap:4px; }
+    .pot-center.grow,.pot-center.pulse { animation:potBurst .62s ease; }
+    .pot-center.shrink { animation:potStackShrink .72s cubic-bezier(.16,.9,.2,1) both; }
+    .pot-chip { position:absolute; width:clamp(34px,3.8vw,54px); height:clamp(34px,3.8vw,54px); border-radius:50%; border:3px solid rgba(255,255,255,.78); box-shadow:0 10px 18px rgba(0,0,0,.36),inset 0 0 0 4px rgba(255,255,255,.14),inset 0 0 0 13px rgba(0,0,0,.08); left:50%; top:50%; transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) rotate(var(--rot)) scale(var(--sc)); z-index:calc(50 + var(--layer)); }
+    .pot-chip::before { content:""; position:absolute; inset:5px; border-radius:50%; border:2px dashed rgba(255,255,255,.66); }
+    .pot-chip::after { content:""; position:absolute; inset:14px; border-radius:50%; background:rgba(255,255,255,.92); box-shadow:inset 0 0 0 1px rgba(0,0,0,.18); }
+    .pot-chip.gold { background:conic-gradient(#f7c34f 0 10%,#fff 10% 16%,#f7c34f 16% 28%,#fff 28% 34%,#f7c34f 34% 46%,#fff 46% 52%,#f7c34f 52% 64%,#fff 64% 70%,#f7c34f 70% 82%,#fff 82% 88%,#f7c34f 88% 100%); }
+    .pot-chip.red { background:conic-gradient(#d72828 0 10%,#fff 10% 16%,#d72828 16% 28%,#fff 28% 34%,#d72828 34% 46%,#fff 46% 52%,#d72828 52% 64%,#fff 64% 70%,#d72828 70% 82%,#fff 82% 88%,#d72828 88% 100%); }
+    .pot-chip.blue { background:conic-gradient(#2457d6 0 10%,#fff 10% 16%,#2457d6 16% 28%,#fff 28% 34%,#2457d6 34% 46%,#fff 46% 52%,#2457d6 52% 64%,#fff 64% 70%,#2457d6 70% 82%,#fff 82% 88%,#2457d6 88% 100%); }
+    .pot-chip.green { background:conic-gradient(#0ca65a 0 10%,#fff 10% 16%,#0ca65a 16% 28%,#fff 28% 34%,#0ca65a 34% 46%,#fff 46% 52%,#0ca65a 52% 64%,#fff 64% 70%,#0ca65a 70% 82%,#fff 82% 88%,#0ca65a 88% 100%); }
+    .pot-chip.black { background:conic-gradient(#171717 0 10%,#fff 10% 16%,#171717 16% 28%,#fff 28% 34%,#171717 34% 46%,#fff 46% 52%,#171717 52% 64%,#fff 64% 70%,#171717 70% 82%,#fff 82% 88%,#171717 88% 100%); }
+    .pot-chip.purple { background:conic-gradient(#7c3aed 0 10%,#fff 10% 16%,#7c3aed 16% 28%,#fff 28% 34%,#7c3aed 34% 46%,#fff 46% 52%,#7c3aed 52% 64%,#fff 64% 70%,#7c3aed 70% 82%,#fff 82% 88%,#7c3aed 88% 100%); }
+    @keyframes chipLandIn { 0%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy) - 44px)) rotate(calc(var(--rot) - 80deg)) scale(.45);filter:brightness(1.5);}55%{opacity:1;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy) + 7px)) rotate(calc(var(--rot) + 14deg)) scale(calc(var(--sc) + .12));filter:brightness(1.18);}75%{transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy) - 3px)) rotate(calc(var(--rot) - 5deg)) scale(calc(var(--sc) - .03));}100%{opacity:1;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) rotate(var(--rot)) scale(var(--sc));filter:brightness(1);} }
+    @keyframes chipExitDown { 0%{opacity:1;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) rotate(var(--rot)) scale(var(--sc));}40%{opacity:1;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy) + 22px)) rotate(calc(var(--rot) + 45deg)) scale(.82);}100%{opacity:0;transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy) + 58px)) rotate(calc(var(--rot) + 160deg)) scale(.25);filter:brightness(1.6);} }
+    .pot-chip.chip-new { animation:chipLandIn .48s cubic-bezier(.2,.9,.2,1) both; }
+    .pot-chip.chip-exit { animation:chipExitDown .4s cubic-bezier(.4,0,.8,.6) forwards; }
+    @keyframes potPulse { 0%,100%{transform:scale(.95);opacity:.35;}50%{transform:scale(1.08);opacity:.75;} }
+    @keyframes potBurst { 0%{transform:translate(-50%,-50%) scale(1);filter:brightness(1);}35%{transform:translate(-50%,-50%) scale(1.14);filter:brightness(1.4);}100%{transform:translate(-50%,-50%) scale(1);filter:brightness(1);} }
+    @keyframes potStackShrink { 0%{transform:translate(-50%,-50%) scale(1);filter:brightness(1);}35%{transform:translate(-50%,-50%) scale(.82);filter:brightness(1.32) drop-shadow(0 0 22px rgba(68,255,145,.55));}70%{transform:translate(-50%,-50%) scale(1.06);filter:brightness(1.12);}100%{transform:translate(-50%,-50%) scale(1);filter:brightness(1);} }
+
+    /*  FLYING CHIPS  */
+    .chip-fly { position:fixed; z-index:999; width:44px; height:44px; border-radius:50%; pointer-events:none; display:grid; place-items:center; color:#161616; font-size:9px; font-weight:1000; background:radial-gradient(circle,#fff 0 28%,transparent 29%),conic-gradient(#f7c34f 0 10%,#fff 10% 16%,#f7c34f 16% 28%,#fff 28% 34%,#f7c34f 34% 46%,#fff 46% 52%,#f7c34f 52% 64%,#fff 64% 70%,#f7c34f 70% 82%,#fff 82% 88%,#f7c34f 88% 100%); border:2px solid rgba(255,255,255,.7); box-shadow:0 10px 20px rgba(0,0,0,.35),0 0 18px rgba(247,195,79,.32); animation:flyToPot .65s ease-in forwards; animation-delay:var(--delay); left:var(--from-x); top:var(--from-y); }
+    @keyframes flyToPot { 0%{transform:translate(0,0) scale(.75) rotate(0deg);opacity:1;}100%{transform:translate(var(--tx),var(--ty)) scale(.25) rotate(720deg);opacity:0;} }
+
+    /*  HUD MENU + FLOATING CHAT  */
+    .top-button-stack { position:absolute; right:clamp(10px,1.4vw,22px); top:clamp(76px,9.5svh,110px); z-index:80; display:grid; gap:9px; justify-items:end; }
+    .burger-button,.option-button,.history-button,.chat-button { min-width:112px; padding:10px 16px; border-radius:999px; color:var(--gold-light); background:rgba(4,8,5,.78); border:1px solid rgba(255,232,148,.38); box-shadow:0 12px 26px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.10); backdrop-filter:blur(8px); text-transform:uppercase; letter-spacing:.12em; font-size:clamp(10px,.85vw,13px); font-weight:1000; }
+    .burger-button { min-width:54px; width:54px; height:46px; padding:0; display:grid; place-items:center; border-radius:18px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border-color:rgba(255,246,196,.72); }
+    .burger-icon { position:relative; width:22px; height:14px; display:block; }
+    .burger-icon::before,.burger-icon::after,.burger-icon span { content:""; position:absolute; left:0; width:100%; height:3px; border-radius:999px; background:#181204; box-shadow:0 1px 0 rgba(255,255,255,.22); }
+    .burger-icon::before { top:0; }
+    .burger-icon span { top:50%; transform:translateY(-50%); }
+    .burger-icon::after { bottom:0; }
+    .burger-dropdown { min-width:136px; display:grid; gap:8px; padding:8px; border-radius:22px; background:rgba(4,8,5,.88); border:1px solid rgba(255,232,148,.30); box-shadow:0 16px 36px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.10); backdrop-filter:blur(10px); animation:menuPop .18s cubic-bezier(.2,.9,.2,1) both; }
+    @keyframes menuPop { 0%{opacity:0;transform:translateY(-6px) scale(.96);}100%{opacity:1;transform:translateY(0) scale(1);} }
+    .option-button,.history-button { width:100%; min-width:120px; padding:9px 14px; }
+    .option-button.active { color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border-color:rgba(255,246,196,.72); }
+    .chat-floating-button { position:absolute; right:clamp(14px,2vw,26px); bottom:calc(max(18px,env(safe-area-inset-bottom)) + 132px); z-index:82; }
+    .chat-button { display:flex; align-items:center; justify-content:center; gap:6px; position:relative; min-width:112px; }
+    .chat-button.has-unread::after { content:""; position:absolute; top:6px; right:10px; width:8px; height:8px; border-radius:50%; background:#ff6262; box-shadow:0 0 8px rgba(255,98,98,.8); border:1px solid rgba(0,0,0,.4); }
+
+    /*  AUDIO BUTTON  */
+    .sound-button { position:absolute; left:clamp(14px,2vw,26px); bottom:calc(max(18px,env(safe-area-inset-bottom)) + 132px); z-index:84; width:48px; height:48px; border-radius:999px; display:grid; place-items:center; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); box-shadow:0 12px 26px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.30); font-size:19px; font-weight:1000; backdrop-filter:blur(8px); }
+    .sound-button.muted { color:var(--gold-light); background:rgba(4,8,5,.82); border-color:rgba(255,232,148,.38); }
+
+    /*  CHAT PANEL  */
+    .chat-panel-backdrop { position:absolute; inset:0; z-index:1200; background:rgba(0,0,0,.38); backdrop-filter:blur(2px); }
+    .chat-panel { position:absolute; right:0; top:0; bottom:0; z-index:1201; width:clamp(260px,32vw,380px); display:flex; flex-direction:column; background:rgba(4,9,5,.96); border-left:1px solid rgba(255,232,148,.28); box-shadow:-18px 0 60px rgba(0,0,0,.65); animation:chatSlideIn .28s cubic-bezier(.2,.9,.2,1) both; }
+    @keyframes chatSlideIn { 0%{transform:translateX(100%);opacity:0;}100%{transform:translateX(0);opacity:1;} }
+    .chat-panel-header { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border-bottom:1px solid rgba(255,232,148,.18); flex-shrink:0; }
+    .chat-panel-title { margin:0; color:var(--gold-light); font-size:clamp(13px,1.1vw,17px); text-transform:uppercase; letter-spacing:.16em; font-weight:1000; display:flex; align-items:center; gap:8px; }
+    .chat-close { width:34px; height:34px; border-radius:50%; color:var(--gold-light); background:rgba(255,255,255,.08); border:1px solid rgba(255,232,148,.28); font-size:16px; font-weight:1000; display:grid; place-items:center; flex-shrink:0; }
+    .chat-messages { flex:1; overflow-y:auto; padding:12px 14px; display:flex; flex-direction:column; gap:8px; scroll-behavior:smooth; }
+    .chat-messages::-webkit-scrollbar { width:4px; }
+    .chat-messages::-webkit-scrollbar-track { background:transparent; }
+    .chat-messages::-webkit-scrollbar-thumb { background:rgba(255,232,148,.22); border-radius:4px; }
+    .chat-msg { display:flex; flex-direction:column; gap:2px; max-width:88%; }
+    .chat-msg.self { align-self:flex-end; align-items:flex-end; }
+    .chat-msg.other { align-self:flex-start; align-items:flex-start; }
+    .chat-msg.system { align-self:center; align-items:center; max-width:100%; }
+    .chat-msg-name { font-size:clamp(8px,.68vw,10px); font-weight:1000; text-transform:uppercase; letter-spacing:.14em; opacity:.6; }
+    .chat-msg.self .chat-msg-name { color:#b6ffd2; }
+    .chat-msg.other .chat-msg-name { color:#e8d4ff; }
+    .chat-msg-bubble { padding:8px 12px; border-radius:16px; font-size:clamp(11px,.95vw,14px); font-weight:850; line-height:1.4; word-break:break-word; }
+    .chat-msg.self .chat-msg-bubble { background:linear-gradient(135deg,rgba(20,80,38,.92),rgba(10,50,22,.92)); border:1px solid rgba(68,255,145,.30); color:#d4ffe6; border-bottom-right-radius:4px; }
+    .chat-msg.other .chat-msg-bubble { background:linear-gradient(135deg,rgba(40,15,60,.92),rgba(25,10,40,.92)); border:1px solid rgba(200,140,255,.30); color:#f0e4ff; border-bottom-left-radius:4px; }
+    .chat-msg.system .chat-msg-bubble { background:rgba(255,232,148,.08); border:1px solid rgba(255,232,148,.18); color:rgba(255,243,205,.72); font-size:clamp(9px,.78vw,11px); border-radius:10px; padding:5px 10px; font-style:italic; }
+    .chat-msg-time { font-size:clamp(8px,.66vw,9px); opacity:.42; font-weight:800; margin-top:1px; }
+    /* Event badges in chat */
+    .chat-event-badge { display:inline-flex; align-items:center; gap:5px; padding:4px 10px; border-radius:999px; font-size:clamp(9px,.78vw,11px); font-weight:1000; letter-spacing:.08em; text-transform:uppercase; }
+    .chat-event-badge.win { background:rgba(68,255,145,.14); border:1px solid rgba(68,255,145,.42); color:#44ff91; }
+    .chat-event-badge.lose { background:rgba(255,98,98,.14); border:1px solid rgba(255,98,98,.42); color:#ff6262; }
+    .chat-event-badge.fold { background:rgba(255,220,80,.10); border:1px solid rgba(255,220,80,.36); color:#ffe066; }
+    .chat-event-badge.bet { background:rgba(247,195,79,.12); border:1px solid rgba(247,195,79,.36); color:#f7c34f; }
+    .chat-event-badge.buy { background:rgba(100,200,255,.10); border:1px solid rgba(100,200,255,.32); color:#90d8ff; }
+    .chat-compose { display:flex; align-items:center; gap:8px; padding:10px 12px; border-top:1px solid rgba(255,232,148,.14); flex-shrink:0; background:rgba(0,0,0,.28); }
+    .chat-input { flex:1; height:38px; padding:0 12px; border-radius:999px; outline:none; color:#fff; background:rgba(255,255,255,.07); border:1px solid rgba(255,232,148,.22); font-size:clamp(11px,.9vw,13px); font-weight:800; }
+    .chat-input::placeholder { color:rgba(255,243,205,.38); }
+    .chat-input:focus { border-color:rgba(255,232,148,.52); background:rgba(255,255,255,.10); }
+    .chat-send { width:38px; height:38px; border-radius:50%; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); color:#181204; font-size:16px; display:grid; place-items:center; flex-shrink:0; }
+    .chat-name-select { display:flex; gap:6px; padding:8px 12px; border-bottom:1px solid rgba(255,232,148,.10); flex-shrink:0; }
+    .chat-name-btn { flex:1; padding:6px 8px; border-radius:999px; font-size:clamp(9px,.78vw,11px); font-weight:1000; text-transform:uppercase; letter-spacing:.1em; color:rgba(255,243,205,.6); background:rgba(255,255,255,.05); border:1px solid rgba(255,232,148,.15); transition:all .15s; }
+    .chat-name-btn.active { color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34); border-color:rgba(255,246,196,.72); }
+
+    /*  SEAT CHIPS  */
+    .seat-chip { width:clamp(86px,7.8vw,118px); height:clamp(86px,7.8vw,118px); background:conic-gradient(#d7ad38 0 10%,#fff 10% 16%,#d7ad38 16% 28%,#fff 28% 34%,#d7ad38 34% 46%,#fff 46% 52%,#d7ad38 52% 64%,#fff 64% 70%,#d7ad38 70% 82%,#fff 82% 88%,#d7ad38 88% 100%); }
+    .seat-chip.bought { background:conic-gradient(#0ca65a 0 10%,#fff 10% 16%,#0ca65a 16% 28%,#fff 28% 34%,#0ca65a 34% 46%,#fff 46% 52%,#0ca65a 52% 64%,#fff 64% 70%,#0ca65a 70% 82%,#fff 82% 88%,#0ca65a 88% 100%); filter:brightness(1.1); }
+    .seat-chip span { display:grid; gap:1px; place-items:center; line-height:1.05; text-align:center; font-size:clamp(9px,.85vw,12px); }
+    .seat-chip strong { font-size:clamp(12px,1vw,16px); letter-spacing:.04em; }
+    .auto-play-badge { display:inline-flex; align-items:center; justify-content:center; margin-top:5px; padding:4px 10px; border-radius:999px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34); font-size:clamp(8px,.72vw,10px); font-weight:1000; letter-spacing:.10em; text-transform:uppercase; }
+
+    /*  MODALS  */
+    .option-modal-backdrop { position:absolute; inset:0; z-index:112; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.54); backdrop-filter:blur(4px); }
+    .option-modal { width:min(92vw,600px); max-height:min(82svh,680px); overflow:hidden; border-radius:26px; background:radial-gradient(circle at 50% 0%,rgba(255,232,148,.14),transparent 38%),rgba(4,8,5,.95); border:1px solid rgba(255,232,148,.36); box-shadow:0 26px 90px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.10); color:white; }
+    .option-modal-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border-bottom:1px solid rgba(255,232,148,.18); }
+    .option-modal-title { margin:0; color:var(--gold-light); font-size:clamp(15px,1.3vw,20px); text-transform:uppercase; letter-spacing:.16em; font-weight:1000; }
+    .option-close { min-width:88px; padding:9px 14px; border-radius:999px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); box-shadow:inset 0 1px 0 rgba(255,255,255,.52); text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:1000; }
+    .option-body { display:grid; gap:14px; padding:16px 18px 18px; max-height:min(68svh,540px); overflow:auto; }
+    .auto-summary { display:grid; gap:6px; padding:13px 14px; border-radius:18px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.10); color:rgba(255,255,255,.86); font-size:clamp(11px,.95vw,14px); font-weight:850; line-height:1.35; }
+    .auto-summary strong { color:var(--gold-light); }
+    .auto-rules { display:grid; gap:8px; }
+    .auto-bulk-actions { display:flex; align-items:center; justify-content:center; gap:8px; flex-wrap:wrap; margin-top:2px; }
+    .auto-bulk-button { min-width:118px; height:36px; padding:0 14px; border-radius:999px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); text-transform:uppercase; letter-spacing:.08em; font-size:10px; font-weight:1000; }
+    .auto-bulk-button.dark { color:var(--gold-light); background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.60)); border-color:rgba(255,232,148,.32); }
+    .auto-mode-note { color:rgba(255,243,205,.72); font-size:clamp(10px,.84vw,12px); font-weight:850; text-align:center; line-height:1.35; }
+    .auto-rule-row { display:grid; grid-template-columns:76px minmax(120px,1fr) 86px; align-items:center; gap:10px; padding:10px; border-radius:18px; background:rgba(0,0,0,.30); border:1px solid rgba(255,232,148,.18); }
+    .auto-rule-percent { color:var(--gold-light); font-size:clamp(13px,1.1vw,17px); font-weight:1000; text-align:center; }
+    .auto-rule-input-wrap { position:relative; min-width:0; }
+    .auto-rule-prefix { position:absolute; left:10px; top:50%; transform:translateY(-50%); pointer-events:none; display:flex; align-items:center; }
+    .auto-rule-input { width:100%; height:40px; padding:0 12px 0 30px; border-radius:999px; outline:none; color:var(--gold-light); background:rgba(0,0,0,.50); border:1px solid rgba(255,232,148,.34); font-size:clamp(12px,1vw,15px); font-weight:1000; }
+    .auto-rule-input::placeholder { color:rgba(255,243,205,.42); }
+    .auto-rule-input:focus { border-color:rgba(255,232,148,.72); }
+    .auto-rule-toggle { min-width:76px; height:40px; padding:0 12px; border-radius:999px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:1000; }
+    .auto-rule-toggle.off { color:var(--gold-light); background:linear-gradient(180deg,rgba(255,255,255,.10),rgba(0,0,0,.60)); border-color:rgba(255,232,148,.32); }
+    .auto-rule-row.active { border-color:rgba(255,232,148,.56); }
+    .history-modal-backdrop { position:absolute; inset:0; z-index:110; display:grid; place-items:center; padding:18px; background:rgba(0,0,0,.54); backdrop-filter:blur(4px); }
+    .history-modal { width:min(92vw,560px); max-height:min(78svh,620px); overflow:hidden; border-radius:26px; background:radial-gradient(circle at 50% 0%,rgba(255,232,148,.12),transparent 38%),rgba(4,8,5,.94); border:1px solid rgba(255,232,148,.36); box-shadow:0 26px 90px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.10); color:white; }
+    .history-modal-header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:16px 18px; border-bottom:1px solid rgba(255,232,148,.18); }
+    .history-modal-title { margin:0; color:var(--gold-light); font-size:clamp(15px,1.3vw,20px); text-transform:uppercase; letter-spacing:.16em; font-weight:1000; }
+    .history-close { min-width:88px; padding:9px 14px; border-radius:999px; color:#181204; background:linear-gradient(180deg,#fff1b4,#c79a34 56%,#695017); border:1px solid rgba(255,246,196,.72); box-shadow:inset 0 1px 0 rgba(255,255,255,.52); text-transform:uppercase; letter-spacing:.08em; font-size:11px; font-weight:1000; }
+    .history-list { max-height:min(62svh,500px); overflow:auto; padding:14px 18px 18px; }
+    .history-item { padding:12px 14px; border-radius:16px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.08); margin-top:8px; color:rgba(255,255,255,.86); font-size:clamp(11px,.95vw,14px); line-height:1.25; font-weight:800; }
+
+    /*  CARD ANIMATIONS  */
+    @keyframes cardIn { 0%{opacity:0;transform:translateY(-22px) scale(.82) rotateY(82deg);filter:blur(1px) brightness(1.16);}55%{opacity:1;transform:translateY(4px) scale(1.045) rotateY(0);filter:blur(0) brightness(1.12);}100%{opacity:1;transform:translateY(0) scale(1) rotateY(0);filter:blur(0) brightness(1);} }
+    @keyframes winCard { 0%{transform:scale(1);filter:drop-shadow(0 0 0 rgba(64,255,141,0));}45%{transform:scale(1.06);filter:drop-shadow(0 0 26px rgba(64,255,141,.95));}100%{transform:scale(1);filter:drop-shadow(0 0 14px rgba(64,255,141,.60));} }
+    @keyframes loseCard { 0%,100%{transform:translateX(0) rotate(0);filter:drop-shadow(0 0 8px rgba(255,98,98,.45));}20%{transform:translateX(-5px) rotate(-1.4deg);}40%{transform:translateX(5px) rotate(1.4deg);}60%{transform:translateX(-3px) rotate(-.8deg);}80%{transform:translateX(3px) rotate(.8deg);} }
+    @keyframes resultIn { 0%{opacity:0;transform:translate(-50%,-50%) scale(.68) rotate(-5deg);}18%{opacity:1;transform:translate(-50%,-50%) scale(1.06) rotate(2deg);}75%{opacity:1;transform:translate(-50%,-50%) scale(1);}100%{opacity:0;transform:translate(-50%,-50%) scale(.98);} }
+
+    /*  RESPONSIVE  */
+    @media (min-width:901px) {
+      .table-wrap { width:100vw; height:100svh; max-width:none; max-height:none; aspect-ratio:auto; }
+      .table-image { object-fit:fill; }
+      .card-anchor { width:clamp(78px,7.8vw,132px); }
+      .control-zone { width:min(94vw,1180px); bottom:max(18px,env(safe-area-inset-bottom)); }
+      .control-panel { width:100%; }
+    }
+    @media (max-width:900px) {
+      html,body,#root { height:100%; overflow:hidden; }
+      .table-wrap { width:min(100vw,calc(100svh * 941/1672)); aspect-ratio:941/1672; border-radius:0; }
+      .game-mode-switch {
+        top:calc(max(8px,env(safe-area-inset-top)) + 78px);
+        left:50%;
+        transform:translateX(-50%);
+        grid-template-columns:1fr;
+        gap:7px;
+        z-index:1001;
+      }
+      .game-mode-btn {
+        min-width:96px;
+        width:96px;
+        padding:9px 11px;
+        border-radius:15px;
+        font-size:9px;
+        letter-spacing:.11em;
+      }
+      .top-button-stack { top:calc(max(8px,env(safe-area-inset-top)) + 104px); right:12px; gap:7px; z-index:1000; }
+      .burger-button { min-width:48px; width:48px; height:42px; border-radius:16px; }
+      .burger-dropdown { min-width:128px; }
+      .option-button,.history-button,.chat-button { min-width:96px; padding:9px 12px; font-size:10px; }
+      .chat-floating-button { right:14px; bottom:calc(max(10px,env(safe-area-inset-bottom)) + min(34svh,320px) + 12px); z-index:90; }
+      .sound-button { left:14px; bottom:calc(max(10px,env(safe-area-inset-bottom)) + min(34svh,320px) + 12px); width:44px; height:44px; font-size:18px; }
+      .mobile-top-safe-band { display:block; position:fixed; left:0; top:0; width:100vw; height:calc(max(8px,env(safe-area-inset-top)) + 62px); z-index:25; pointer-events:none; background:linear-gradient(180deg,rgba(2,5,3,.95),rgba(2,5,3,.80) 72%,rgba(2,5,3,0)); }
+      .control-zone { width:min(94vw,560px); bottom:max(8px,env(safe-area-inset-bottom)); align-items:stretch; }
+      .control-panel { width:100%; max-height:min(34svh,320px); overflow:auto; gap:10px; border-radius:22px; padding:12px 10px; }
+      .hud-shell { position:fixed; top:max(8px,env(safe-area-inset-top)); left:50%; width:min(94vw,390px); transform:translateX(-50%); z-index:1001; }
+      .hud-shell .hud { position:relative; top:auto; left:auto; transform:none; width:100%; gap:6px; padding:7px 8px; border-radius:22px; }
+      .balance-mode-external { top:calc(100% + 7px); left:7px; width:calc((100% - 20px) / 3); gap:6px; }
+      .balance-mode-external .game-mode-btn { padding:7px 7px; border-radius:13px; font-size:8px; letter-spacing:.08em; }
+      .card-anchor { width:clamp(66px,12.4vw,102px); }
+      .low-anchor { left:30.5%; top:32.4%; }
+      .high-anchor { left:69.5%; top:32.4%; }
+      .middle-anchor { left:50%; top:59.2%; }
+      .chat-panel { width:min(90vw,340px); }
+      .chat-panel-header { padding-top:calc(14px + env(safe-area-inset-top)); }
+    }
+    @media (max-width:480px) {
+      .game-mode-switch {
+        top:calc(max(8px,env(safe-area-inset-top)) + 78px);
+        left:50%;
+        transform:translateX(-50%);
+        grid-template-columns:1fr;
+        gap:6px;
+      }
+      .game-mode-btn {
+        min-width:92px;
+        width:92px;
+        padding:8px 10px;
+        border-radius:14px;
+        font-size:8px;
+        letter-spacing:.10em;
+      }
+      .top-button-stack { top:calc(max(8px,env(safe-area-inset-top)) + 110px); right:12px; }
+      .burger-button { min-width:46px; width:46px; height:40px; }
+      .burger-icon { width:20px; height:13px; }
+      .option-button,.history-button,.chat-button { min-width:92px; padding:8px 11px; font-size:9px; letter-spacing:.10em; }
+      .chat-floating-button { right:12px; bottom:calc(max(8px,env(safe-area-inset-bottom)) + min(34svh,320px) + 10px); }
+      .sound-button { left:12px; bottom:calc(max(8px,env(safe-area-inset-bottom)) + min(34svh,320px) + 10px); width:42px; height:42px; }
+      .chip { width:48px; height:48px; font-size:9px; border-width:2px; }
+      .seat-chip { width:68px; height:68px; }
+      .chip::before { inset:5px; border-width:1px; }
+      .chip::after { inset:15px; }
+      .bet-panel { grid-template-columns:1fr; gap:8px; padding:9px; }
+      .bet-current { text-align:center; }
+      .bet-current strong { justify-content:center; font-size:20px; }
+      .bet-custom-form { justify-content:center; width:100%; }
+      .bet-input-wrap { width:min(52vw,160px); }
+      .bet-input,.bet-submit { height:38px; }
+      .card-corner { font-size:clamp(9px,3vw,14px); }
+      .card-suit { font-size:clamp(24px,7vw,38px); }
+      .chat-panel { width:100vw; }
+      .chat-panel-header { padding-top:calc(14px + env(safe-area-inset-top)); }
+    }
+    @media (max-height:680px) and (max-width:900px) {
+      .chip { width:44px; height:44px; }
+    }
+    @media (orientation:landscape) and (max-height:720px) {
+      .card-anchor { width:clamp(66px,7vw,110px); }
+      .low-anchor { left:37%; top:33%; }
+      .high-anchor { left:63%; top:33%; }
+      .middle-anchor { left:50%; top:59.4%; }
+      .control-zone { bottom:10px; }
+      .chip { width:54px; height:54px; font-size:10px; }
+    }
+  </style>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    const { useEffect, useRef, useState } = React;
+    const h = React.createElement;
+
+    const DESKTOP_TABLE_IMAGE = "./public/images/desktop_table.jpeg";
+    const MOBILE_TABLE_IMAGE  = "./public/images/mobile_table.jpeg";
+    const BACKGROUND_MUSIC = "./public/audio/bg_music.mp3";
+    const CHIP_SOUND = "./public/audio/poker_chips.mp3";
+    const RULES_IMAGE = "./public/images/rules_classic.png";
+    const RULES_IMAGE_FALLBACK = "./public/images/rules_rush.png";
+    const RUSH_GAME_URL = "rush.html";
+    const CLASSIC_GAME_URL = "inbetween.html";
+    const suits = [
+      { symbol:"♥",color:"red" },{ symbol:"♦",color:"red" },
+      { symbol:"♣",color:"black" },{ symbol:"♠",color:"black" }
+    ];
+    const ranks = [
+      {label:"A",value:1},{label:"2",value:2},{label:"3",value:3},{label:"4",value:4},
+      {label:"5",value:5},{label:"6",value:6},{label:"7",value:7},{label:"8",value:8},
+      {label:"9",value:9},{label:"10",value:10},{label:"J",value:11},{label:"Q",value:12},{label:"K",value:13}
+    ];
+    const chipValues = [20, 50, 100, 500];
+    const chipClasses = {20:"red",50:"blue",100:"black",500:"gold"};
+    const autoBetPercentages = [90,80,70,60,50,40,30,20,10];
+
+    // ---- Chip SVG icon (inline) ----
+    function ChipSVG({ size, color }) {
+      const c = color || "#f7c34f";
+      return h("svg", { viewBox:"0 0 24 24", fill:"none", xmlns:"http://www.w3.org/2000/svg", width: size||"1em", height: size||"1em", style:{display:"inline-block",verticalAlign:"middle",flexShrink:0} },
+        h("circle", { cx:"12", cy:"12", r:"10", fill:c, stroke:"rgba(255,255,255,.7)", strokeWidth:"1.2" }),
+        h("circle", { cx:"12", cy:"12", r:"7.5", fill:"none", stroke:"rgba(255,255,255,.5)", strokeWidth:".8", strokeDasharray:"2.8 1.8" }),
+        h("circle", { cx:"12", cy:"12", r:"4.5", fill:"rgba(255,255,255,.88)", stroke:"rgba(0,0,0,.12)", strokeWidth:".6" })
+      );
+    }
+
+    // Chip icon component for inline use
+    function CIcon({ size, color }) {
+      return h("span", { className:"chip-icon", style:{ width: size||"1em", height: size||"1em" } },
+        h(ChipSVG, { size, color })
+      );
+    }
+
+    // Format value with chip icon instead of peso sign
+    function chipVal(value) {
+      return [
+        h(CIcon, { key:"ic", size:"1.15em", color:"#f7c34f" }),
+        Number(value||0).toLocaleString("en-PH")
+      ];
+    }
+
+    // Chat helpers
+    const SEAT_NAMES = ["Player 1","Player 2"];
+    const WIN_LINES   = ["Let's go! 🔥","Easy money!","Winner winner!","I called it!","That's what I'm talking about!"];
+    const LOSE_LINES  = ["Aw man...","Next time!","So close...","Rough one.","Can't win 'em all."];
+    const FOLD_LINES  = ["No play this round.","Passing...","Watching.","I'll sit this one out."];
+    const BUY_LINES   = ["I'm in!","Let's play!","Count me in.","Bought my seat!","Ready to roll!"];
+    const BET_LINES   = ["Let's ride!","Playing big!","I like my chances.","Going for it!","Locked in!"];
+    function randFrom(arr) { return arr[Math.floor(Math.random()*arr.length)]; }
+
+    // Confetti
+    const CONFETTI_COLORS = ["#ffe066","#44ff91","#fff","#7effb2","#ffd700","#b2ffde","#ffec80"];
+    const WIN_PARTICLES = Array.from({length:34},(_,i)=>({
+      id:i, c:CONFETTI_COLORS[i%CONFETTI_COLORS.length],
+      lx:(Math.random()*90+5)+"%", sz:(Math.random()*10+7)+"px",
+      br:Math.random()>.5?"3px":"50%", rot:(Math.random()*360)+"deg",
+      spin:(Math.random()*540-270)+"deg", fy:(Math.random()*60+60)+"vh",
+      dur:(Math.random()*.9+.8)+"s", del:(Math.random()*.5)+"s"
+    }));
+
+    // Scattered pot chip layout 
+    const POT_COLORS = ["gold","red","blue","green","black","purple"];
+    function getStackLayout(count) {
+      const chips = [];
+      const maxRadiusX = count <= 6 ? 34 : count <= 14 ? 48 : 62;
+      const maxRadiusY = count <= 6 ? 18 : count <= 14 ? 28 : 36;
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const radius = Math.sqrt(Math.random());
+        const sx = Math.cos(angle) * maxRadiusX * radius + (Math.random() * 18 - 9);
+        const sy = Math.sin(angle) * maxRadiusY * radius + (Math.random() * 14 - 7) + 10;
+        const rot = (Math.random() * 120 - 60).toFixed(1) + "deg";
+        const sc = (0.88 + Math.random() * 0.24).toFixed(2);
+        chips.push({ sx, sy, rot, sc, layer: Math.round(100 - sy + i), colorIndex: i % POT_COLORS.length });
+      }
+      return chips;
+    }
+
+    function buildDeck() {
+      const deck=[];
+      for(const s of suits) for(const r of ranks) deck.push({...r,suit:s.symbol,color:s.color});
+      for(let i=deck.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [deck[i],deck[j]]=[deck[j],deck[i]]; }
+      return deck;
+    }
+    function makeInitialSeats() { return [
+      {bought:false,cards:[],bet:0,prediction:null,result:"--",message:"Waiting"},
+      {bought:false,cards:[],bet:0,prediction:null,result:"--",message:"Waiting"}
+    ]; }
+    function makeInitialAutoBetRules() { return autoBetPercentages.reduce((r,p)=>{r[p]={enabled:false,amount:""};return r;},{}); }
+    function createInitialGame() {
+      return {
+        balance:1000,pot:0,timer:15,phase:"buying",activeSeat:null,
+        seats:makeInitialSeats(), lowCard:null,highCard:null,middleCard:null,
+        message:"Buy Seat 1 or Seat 2.",result:null,history:[],
+        showHistory:false,showOptions:false,showRules:false,showMenu:false,showChat:false,
+        autoBetRules:makeInitialAutoBetRules(),autoBetPlacedSeats:{},
+        round:1,isMobile:window.innerWidth<=900,deck:buildDeck(),cardEntrySlot:null,
+        customBetValue:"",betFlash:false,betPopAmount:null,betPopKey:0,
+        chipFlights:[],potEffect:null,resultOverlay:null,resultOverlayKey:0,
+        chatMessages:[],unreadChat:0,
+      };
+    }
+    function sortLowHigh(a,b){ return a.value<=b.value?[a,b]:[b,a]; }
+    function getWinChancePercent(seat) {
+      if(!seat||!seat.cards||seat.cards.length<2) return 0;
+      return Math.round((Math.max(0,seat.cards[1].value-seat.cards[0].value-1)/13)*100);
+    }
+    function getWinChanceBucket(c){ return Math.max(10,Math.min(90,Math.round(c/10)*10)); }
+    function nowTime(){ const d=new Date(); return d.getHours().toString().padStart(2,'0')+":"+d.getMinutes().toString().padStart(2,'0'); }
+
+    //  COMPONENTS 
+
+    function WinEffect() {
+      return h("div",null,
+        h("div",{className:"win-glow-ring"}),
+        h("div",{className:"win-effect-overlay"},
+          WIN_PARTICLES.map(p=>h("div",{key:p.id,className:"win-particle",style:{"--c":p.c,"--lx":p.lx,"--sz":p.sz,"--br":p.br,"--rot":p.rot,"--spin":p.spin,"--fy":p.fy,"--dur":p.dur,"--del":p.del}}))
+        )
+      );
+    }
+    function LoseEffect() {
+      return h("div",null,
+        h("div",{className:"lose-effect-overlay"}),
+        h("div",{className:"lose-flash-lines"},
+          [15,30,45,60,75].map((ty,i)=>h("div",{key:i,className:"lose-line",style:{"--ty":ty+"%","--del":(i*.06)+"s"}}))
+        )
+      );
+    }
+    function FoldEffect() {
+      return h("div",null,
+        h("div",{className:"fold-effect-overlay"}),
+        h("div",{className:"fold-cards-drift"},
+          ["🃏","♠","♥","♦","♣"].map((s,i)=>h("div",{key:i,className:"fold-card-sprite",style:{"--lx":(15+i*17)+"%","--del":(i*.12)+"s","--rot":(Math.random()*80-40)+"deg"}},s))
+        )
+      );
+    }
+
+    function CardFace({card,resultClass,enter}) {
+      if(!card) return h("div",{className:"card-placeholder"});
+      return h("div",{className:["playing-card",card.color,resultClass||"",enter?"card-enter":""].filter(Boolean).join(" ")},
+        h("div",{className:"card-corner top"},h("div",null,card.label),h("div",null,card.suit)),
+        h("div",{className:"card-suit"},card.suit),
+        h("div",{className:"card-corner bottom"},h("div",null,card.label),h("div",null,card.suit))
+      );
+    }
+    function CardAnchor({type,label,card,hidden,resultClass,enter}) {
+      return h("div",{className:`card-anchor ${type}-anchor`},
+        h("div",{className:"slot-label"},label),
+        hidden ? h("div",{className:`back-card ${enter?"card-enter":""}`},"?") : h(CardFace,{card,resultClass,enter})
+      );
+    }
+
+    function PotCenter({pot,effect}) {
+      const chipsRef=useRef([]), prevCountRef=useRef(0);
+      const [visibleChips,setVisibleChips]=useState([]);
+      const [exitingIds,setExitingIds]=useState(new Set());
+      const exitTimerRef=useRef(null), layoutRef=useRef([]);
+      const targetCount = pot<=0?0:Math.min(19,Math.max(4,Math.ceil(pot/15)));
+      useEffect(()=>{
+        if(pot===0){ if(exitTimerRef.current) clearTimeout(exitTimerRef.current); chipsRef.current=[]; prevCountRef.current=0; layoutRef.current=[]; setVisibleChips([]); setExitingIds(new Set()); return; }
+        const prev=prevCountRef.current; prevCountRef.current=targetCount;
+        if(targetCount>prev){
+          layoutRef.current=getStackLayout(targetCount);
+          const next=chipsRef.current.slice();
+          for(let i=prev;i<targetCount;i++) next.push({id:`c-${i}-${Date.now()}-${Math.random()}`,colorIndex:i%POT_COLORS.length,layoutIndex:i,isNew:true});
+          chipsRef.current=next; setVisibleChips(next.slice());
+          setTimeout(()=>{ chipsRef.current=chipsRef.current.map(c=>({...c,isNew:false})); setVisibleChips(chipsRef.current.slice()); },520);
+        } else if(targetCount<prev){
+          layoutRef.current=getStackLayout(targetCount);
+          const removing=new Set(chipsRef.current.slice(targetCount).map(c=>c.id));
+          setExitingIds(removing);
+          if(exitTimerRef.current) clearTimeout(exitTimerRef.current);
+          exitTimerRef.current=setTimeout(()=>{ chipsRef.current=chipsRef.current.slice(0,targetCount); setVisibleChips(chipsRef.current.slice()); setExitingIds(new Set()); },420);
+        }
+      },[targetCount]);
+      const layout=layoutRef.current;
+      return h("div",{className:`pot-center ${effect||""}`, "data-pot-center":"1"},
+        h("div",{className:"pot-area",id:"potArea"},
+          h("div",{className:"pot-felt-shadow"}),
+          h("div",{className:"pot-glow"}),
+          visibleChips.map(chip=>{
+            const pos=layout[chip.layoutIndex]||{sx:0,sy:0,rot:"0deg",sc:"1",layer:chip.layoutIndex,colorIndex:chip.colorIndex};
+            return h("span",{key:chip.id,className:`pot-chip ${POT_COLORS[pos.colorIndex%POT_COLORS.length]}${chip.isNew?" chip-new":""}${exitingIds.has(chip.id)?" chip-exit":""}`,style:{"--sx":`${pos.sx}px`,"--sy":`${pos.sy}px`,"--rot":pos.rot||"0deg","--sc":pos.sc||"1","--layer":pos.layer}});
+          }),
+          pot>0?h("div",{className:"pot-amount-badge"},h(CIcon,{key:"ic",size:"1em",color:"#f7c34f"}),Number(pot||0).toLocaleString("en-PH")):null
+        )
+      );
+    }
+
+    function FlyingChips({chips}) {
+      return h(React.Fragment,null,chips.map(c=>h("div",{key:c.id,className:"chip-fly",style:{"--from-x":c.fromX+"px","--from-y":c.fromY+"px","--tx":c.tx+"px","--ty":c.ty+"px","--delay":c.delay+"ms"}})));
+    }
+
+    function Hud({balance,pot,timer,phase,activeSeat,onRush,onClassic}) {
+      const urgent=(phase==="buying"||phase==="betting")&&timer<=3;
+      const phaseText=phase==="buying"?"Buy Seats":phase==="choosing-direction"&&activeSeat!==null?`Seat ${activeSeat+1} Pick High/Low`:phase==="betting"&&activeSeat!==null?`Seat ${activeSeat+1} Playing`:phase.replace("-"," ").toUpperCase();
+      return h("div",{className:"hud-shell"},
+        h("div",{className:"hud"},
+          h("div",{className:"hud-box"},
+            h("small",null,"Balance"),
+            h("div",{className:"hud-val"},h(CIcon,{size:"1.2em",color:"#f7c34f"}),Number(balance||0).toLocaleString("en-PH"))
+          ),
+          h("div",{className:"hud-box"},h("small",null,"Pot Money"),h("div",{className:"hud-val"},h(CIcon,{size:"1.2em",color:"#f7c34f"}),Number(pot||0).toLocaleString("en-PH"))),
+          h("div",{className:`hud-box hud-countdown ${urgent?"urgent":""}`},
+            h("small",null,"Countdown"),
+            h("span",{className:"hud-countdown-value"},(phase==="buying"||phase==="betting")?timer:"--"),
+            h("span",{className:"hud-countdown-phase"},phaseText)
+          )
+        ),
+        h("div",{className:"balance-mode-external"},
+          h("button",{className:"game-mode-btn rush",onClick:onRush,type:"button"},"Rush"),
+          h("button",{className:"game-mode-btn classic active",onClick:onClassic,type:"button"},"Classic")
+        )
+      );
+    }
+
+    function BetPanel({game,activeSeatData,chipDisabled,onCustomValue,onCustomBet}) {
+      if(game.phase==="buying"||game.phase==="choosing-direction") return null;
+      const currentBet=(activeSeatData&&activeSeatData.bet)||0;
+      const maxAllowed=Math.max(0,Math.min(game.balance,game.pot-currentBet));
+      const disabled=chipDisabled||maxAllowed<=0;
+      return h("div",{className:"bet-panel"},
+        h("div",{className:`bet-current ${game.betFlash?"pulse":""}`},
+          h("small",null,game.activeSeat!==null?`Seat ${game.activeSeat+1} Current Play`:"Current Play"),
+          h("strong",null,...chipVal(currentBet)),
+          h("div",{className:"bet-hint"},
+            h(CIcon,{size:"1em",color:"#f7c34f"}),"Max: ",Number(maxAllowed||0).toLocaleString("en-PH"),
+            " • Pot: ",h(CIcon,{size:"1em",color:"#f7c34f"}),Number(game.pot||0).toLocaleString("en-PH")
+          )
+        ),
+        h("div",{className:"bet-custom-form"},
+          h("label",{className:"bet-input-wrap"},
+            h("span",{className:"bet-input-prefix"},h(CIcon,{size:"1.1em",color:"#f7c34f"})),
+            h("input",{className:"bet-input",type:"number",inputMode:"numeric",min:"1",step:"1",placeholder:"Amount",value:game.customBetValue,disabled,
+              onChange:e=>onCustomValue(String(e.target.value||"").replace(/[^0-9]/g,"")),
+              onKeyDown:e=>{ if(e.key==="Enter"){e.preventDefault();onCustomBet(e.currentTarget);} }})
+          ),
+          h("button",{className:"bet-submit",disabled,onClick:e=>onCustomBet(e.currentTarget)},"Play")
+        )
+      );
+    }
+
+    // Chat Panel
+    function ChatPanel({messages,onClose,onSend,chatName,setChatName}) {
+      const [input,setInput]=useState("");
+      const listRef=useRef(null);
+      useEffect(()=>{
+        if(listRef.current) listRef.current.scrollTop=listRef.current.scrollHeight;
+      },[messages]);
+      function send(){
+        const txt=input.trim();
+        if(!txt) return;
+        onSend(txt,chatName);
+        setInput("");
+      }
+      return h(React.Fragment,null,
+        h("div",{className:"chat-panel-backdrop",onClick:onClose}),
+        h("div",{className:"chat-panel"},
+          h("div",{className:"chat-panel-header"},
+            h("h3",{className:"chat-panel-title"},
+              h("svg",{width:"18",height:"18",viewBox:"0 0 24 24",fill:"none",xmlns:"http://www.w3.org/2000/svg"},
+                h("path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",stroke:"currentColor",strokeWidth:"2",strokeLinejoin:"round",fill:"rgba(255,232,148,.14)"})
+              ),
+              "Chat"
+            ),
+            h("button",{className:"chat-close",onClick:onClose},"✕")
+          ),
+          h("div",{className:"chat-name-select"},
+            ["Player 1","Player 2"].map(n=>h("button",{key:n,className:`chat-name-btn ${chatName===n?"active":""}`,onClick:()=>setChatName(n)},n))
+          ),
+          h("div",{className:"chat-messages",ref:listRef},
+            messages.length===0
+              ? h("div",{className:"chat-msg system"},h("div",{className:"chat-msg-bubble"},"No messages yet. Say something!"))
+              : messages.map((m,i)=>{
+                  const isSelf=m.sender===chatName;
+                  const isSystem=m.type==="system"||m.type==="event";
+                  if(isSystem){
+                    return h("div",{key:i,className:"chat-msg system"},
+                      h("div",{className:`chat-event-badge ${m.eventClass||""}`},m.text),
+                      h("div",{className:"chat-msg-time"},m.time)
+                    );
+                  }
+                  return h("div",{key:i,className:`chat-msg ${isSelf?"self":"other"}`},
+                    h("div",{className:"chat-msg-name"},m.sender),
+                    h("div",{className:"chat-msg-bubble"},m.text),
+                    h("div",{className:"chat-msg-time"},m.time)
+                  );
+                })
+          ),
+          h("div",{className:"chat-compose"},
+            h("input",{className:"chat-input",type:"text",placeholder:`Message as ${chatName}...`,value:input,
+              onChange:e=>setInput(e.target.value),
+              onKeyDown:e=>{ if(e.key==="Enter"){e.preventDefault();send();} },
+              maxLength:120
+            }),
+            h("button",{className:"chat-send",onClick:send},
+              h("svg",{width:"16",height:"16",viewBox:"0 0 24 24",fill:"none"},
+                h("path",{d:"M22 2L11 13",stroke:"currentColor",strokeWidth:"2.2",strokeLinecap:"round"}),
+                h("path",{d:"M22 2L15 22 11 13 2 9l20-7z",stroke:"currentColor",strokeWidth:"2.2",strokeLinejoin:"round",fill:"none"})
+              )
+            )
+          )
+        )
+      );
+    }
+
+    function OptionsModal({show,rules,onClose,onEnableAll,onDisableAll,onToggleRule,onRuleAmount}) {
+      if(!show) return null;
+      const ec=autoBetPercentages.filter(p=>rules[p]&&rules[p].enabled).length;
+      return h("div",{className:"option-modal-backdrop",onClick:onClose},
+        h("div",{className:"option-modal",onClick:e=>e.stopPropagation()},
+          h("div",{className:"option-modal-header"},
+            h("h3",{className:"option-modal-title"},"Auto-Play Options"),
+            h("button",{className:"option-close",onClick:onClose},"Close")
+          ),
+          h("div",{className:"option-body"},
+            h("div",{className:"auto-summary"},
+              h("div",null,h("strong",null,ec),` active rule${ec===1?"":"s"}. Game matches win chance to the nearest row when enabled.`)
+            ),
+            h("div",{className:"auto-bulk-actions"},
+              h("button",{className:"auto-bulk-button",onClick:onEnableAll},"Enable All"),
+              h("button",{className:"auto-bulk-button dark",onClick:onDisableAll},"Disable All")
+            ),
+            h("div",{className:"auto-rules"},autoBetPercentages.map(p=>{
+              const rule=rules[p]||{enabled:false,amount:""};
+              return h("div",{key:p,className:`auto-rule-row ${rule.enabled?"active":""}`},
+                h("div",{className:"auto-rule-percent"},p+"%"),
+                h("label",{className:"auto-rule-input-wrap"},
+                  h("span",{className:"auto-rule-prefix"},h(CIcon,{size:"1em",color:"#f7c34f"})),
+                  h("input",{className:"auto-rule-input",type:"number",inputMode:"numeric",min:"1",step:"1",placeholder:"Amount",value:rule.amount,onChange:e=>onRuleAmount(p,String(e.target.value||"").replace(/[^0-9]/g,""))})
+                ),
+                h("button",{className:`auto-rule-toggle ${rule.enabled?"":"off"}`,onClick:()=>onToggleRule(p)},rule.enabled?"ON":"OFF")
+              );
+            })),
+            h("div",{className:"auto-mode-note"},"If chance is 69%, uses the 70% row. Each toggle is independent.")
+          )
+        )
+      );
+    }
+
+    function HistoryModal({show,history,onClose}) {
+      if(!show) return null;
+      return h("div",{className:"history-modal-backdrop",onClick:onClose},
+        h("div",{className:"history-modal",onClick:e=>e.stopPropagation()},
+          h("div",{className:"history-modal-header"},
+            h("h3",{className:"history-modal-title"},"History"),
+            h("button",{className:"history-close",onClick:onClose},"Close")
+          ),
+          h("div",{className:"history-list"},
+            history.length===0
+              ? h("div",{className:"history-item"},"No completed seats yet.")
+              : history.map((item,i)=>h("div",{className:"history-item",key:i},item))
+          )
+        )
+      );
+    }
+
+    function RulesModal({show,onClose}) {
+      if(!show) return null;
+      return h("div",{className:"rules-modal-backdrop",onClick:onClose},
+        h("div",{className:"rules-modal",onClick:e=>e.stopPropagation()},
+          h("div",{className:"rules-modal-header"},
+            h("h3",{className:"rules-modal-title"},"Game Rules"),
+            h("button",{className:"rules-close",onClick:onClose},"Close")
+          ),
+          h("div",{className:"rules-image-wrap"},
+            h("img",{className:"rules-image",src:RULES_IMAGE,alt:"In Between game rules",onError:e=>{ if(e.currentTarget.src.indexOf("rules_rush.png")===-1) e.currentTarget.src=RULES_IMAGE_FALLBACK; }})
+          )
+        )
+      );
+    }
+
+    // ============= APP =============
+    function App() {
+      const [game,setGameState]=useState(createInitialGame);
+      const gameRef=useRef(game);
+      const timeoutsRef=useRef([]),timerRef=useRef(null);
+      const chipClearRef=useRef(null),potClearRef=useRef(null),betPopClearRef=useRef(null);
+      const [chatName,setChatName]=useState("Player 1");
+      const bgAudioRef=useRef(null);
+      const chipAudioRef=useRef(null);
+      const audioCtxRef=useRef(null);
+      const musicResumeTimerRef=useRef(null);
+      const [soundOn,setSoundOn]=useState(true);
+      const soundOnRef=useRef(true);
+
+      function setGame(upd){ setGameState(prev=>{ const next=typeof upd==="function"?upd(prev):upd; gameRef.current=next; return next; }); }
+      function patch(p){ setGame(prev=>({...prev,...p})); }
+      function wait(cb,ms){ const id=window.setTimeout(cb,ms); timeoutsRef.current.push(id); return id; }
+      function clearWaits(){ timeoutsRef.current.forEach(id=>window.clearTimeout(id)); timeoutsRef.current=[]; if(timerRef.current) window.clearTimeout(timerRef.current); timerRef.current=null; }
+      function clearRoundEffects(){ if(chipClearRef.current) window.clearTimeout(chipClearRef.current); if(potClearRef.current) window.clearTimeout(potClearRef.current); if(betPopClearRef.current) window.clearTimeout(betPopClearRef.current); }
+
+      function unlockAudioContext(){
+        try {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          if(!AudioContext) return null;
+          if(!audioCtxRef.current) audioCtxRef.current = new AudioContext();
+          if(audioCtxRef.current.state === "suspended") audioCtxRef.current.resume();
+          return audioCtxRef.current;
+        } catch(e) { return null; }
+      }
+
+      function playTone(freq, start, duration, type, gainValue, endFreq){
+        const ctx = unlockAudioContext();
+        if(!ctx || !soundOnRef.current) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || "sine";
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + start);
+        if(endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, ctx.currentTime + start + duration);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(gainValue || 0.08, ctx.currentTime + start + 0.018);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + duration + 0.04);
+      }
+
+      function playChipNoise(start, duration, gainValue, frequency){
+        const ctx = unlockAudioContext();
+        if(!ctx || !soundOnRef.current) return;
+        const sampleRate = ctx.sampleRate;
+        const length = Math.max(1, Math.floor(sampleRate * duration));
+        const buffer = ctx.createBuffer(1, length, sampleRate);
+        const data = buffer.getChannelData(0);
+        let last = 0;
+        for(let i = 0; i < length; i++){
+          const white = Math.random() * 2 - 1;
+          last = (last * 0.62) + (white * 0.38);
+          data[i] = last;
+        }
+        const source = ctx.createBufferSource();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        source.buffer = buffer;
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(frequency || 5200, ctx.currentTime + start);
+        filter.Q.setValueAtTime(8, ctx.currentTime + start);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(gainValue || 0.055, ctx.currentTime + start + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + duration);
+        source.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        source.start(ctx.currentTime + start);
+        source.stop(ctx.currentTime + start + duration + 0.02);
+      }
+
+      function playChipClick(start, frequency, gainValue){
+        const ctx = unlockAudioContext();
+        if(!ctx || !soundOnRef.current) return;
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const gain = ctx.createGain();
+        osc.type = "square";
+        osc.frequency.setValueAtTime(frequency || 2900, ctx.currentTime + start);
+        filter.type = "highpass";
+        filter.frequency.setValueAtTime(900, ctx.currentTime + start);
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime + start);
+        gain.gain.exponentialRampToValueAtTime(gainValue || 0.035, ctx.currentTime + start + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + start + 0.035);
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + start);
+        osc.stop(ctx.currentTime + start + 0.045);
+      }
+
+      function playChipClack(intensity){
+        if(!soundOnRef.current) return;
+        unlockAudioContext();
+        const isStack = intensity === "stack";
+        const hits = isStack ? 7 : 4;
+        for(let i = 0; i < hits; i++){
+          const t = i * (isStack ? 0.018 : 0.024) + Math.random() * 0.012;
+          const freq = 2100 + Math.random() * 3600;
+          const gain = (isStack ? 0.030 : 0.024) + Math.random() * 0.018;
+          playChipClick(t, freq, gain);
+          playChipNoise(t + 0.002, 0.035 + Math.random() * 0.025, gain * 0.85, 3600 + Math.random() * 2800);
+        }
+        if(isStack){
+          playChipNoise(0.015, 0.13, 0.040, 1200);
+          playTone(135, 0.01, 0.07, "triangle", 0.025, 90);
+        }
+      }
+
+      function playPokerChipsSound(volume){
+        if(!soundOnRef.current) return;
+        try {
+          const base = chipAudioRef.current;
+          const audio = base ? base.cloneNode(true) : new Audio(CHIP_SOUND);
+          audio.volume = Math.max(0, Math.min(1, volume || 0.85));
+          audio.currentTime = 0;
+          audio.play().catch(()=>{});
+        } catch(e) {}
+      }
+
+      function playSfx(type){
+        if(!soundOnRef.current) return;
+        try {
+          if(type === "buy") {
+            playPokerChipsSound(0.78);
+          } else if(type === "bet" || type === "chip") {
+            playPokerChipsSound(0.92);
+          } else if(type === "win") {
+            playTone(523,0,.11,"sine",.055);
+            playTone(659,.10,.12,"sine",.055);
+            playTone(784,.20,.16,"sine",.065);
+            playTone(1046,.34,.20,"triangle",.055);
+          } else if(type === "lose") {
+            playTone(260,0,.16,"sawtooth",.05,170);
+            playTone(190,.12,.22,"sawtooth",.045,95);
+          } else if(type === "fold") {
+            playTone(380,0,.08,"triangle",.04,300);
+            playTone(260,.09,.13,"triangle",.035,210);
+          }
+        } catch(e) {}
+      }
+
+      function ensureMusicPlaying(){
+        const audio = bgAudioRef.current;
+        if(!audio || !soundOnRef.current) return;
+        audio.loop = true;
+        audio.volume = 0.32;
+        audio.play().catch(()=>{});
+      }
+
+      function toggleSound(){
+        const next = !soundOnRef.current;
+        soundOnRef.current = next;
+        setSoundOn(next);
+        unlockAudioContext();
+        const audio = bgAudioRef.current;
+        if(!audio) return;
+        audio.loop = true;
+        audio.volume = 0.32;
+        if(next) audio.play().catch(()=>{});
+        else audio.pause();
+      }
+
+      function goToRush(){
+        ensureMusicPlaying();
+        window.location.href = RUSH_GAME_URL;
+      }
+
+      function goToClassic(){
+        ensureMusicPlaying();
+        window.location.href = CLASSIC_GAME_URL;
+      }
+
+      function drawCardFrom(deck){ let d=deck.length<10?buildDeck():deck.slice(); const card=d.pop(); return {card,deck:d}; }
+      function drawTwoDiff(deck){
+        let {card:a,deck:d1}=drawCardFrom(deck);
+        let {card:b,deck:d2}=drawCardFrom(d1);
+        const p=sortLowHigh(a,b);
+        return {low:p[0],high:p[1],deck:d2,isPair:p[0].value===p[1].value};
+      }
+      function hasBoughtSeat(g){ return g.seats.some(s=>s.bought); }
+      function getAutoBetPreview(g,seat){
+        const chance=getWinChancePercent(seat), bucket=getWinChanceBucket(chance);
+        const maxAllowed=Math.max(0,Math.min(g.balance,g.pot-(seat&&seat.bet||0)));
+        return {chance,bucket,rule:g.autoBetRules[bucket]||{enabled:false,amount:""},maxAllowed};
+      }
+
+      function triggerPotEffect(type){
+        const key=Date.now()+Math.random();
+        setGame(p=>({...p,potEffect:type,potEffectKey:key}));
+        if(potClearRef.current) window.clearTimeout(potClearRef.current);
+        potClearRef.current=window.setTimeout(()=>setGame(p=>p.potEffectKey===key?{...p,potEffect:null}:p),720);
+      }
+      function triggerResultOverlay(type){
+        const key=Date.now();
+        setGame(p=>({...p,resultOverlay:type,resultOverlayKey:key}));
+        window.setTimeout(()=>setGame(p=>p.resultOverlayKey===key?{...p,resultOverlay:null}:p),type==="win"?1800:1100);
+      }
+
+      function addChatEvent(text,eventClass){
+        const msg={type:"event",text,eventClass,time:nowTime(),id:Date.now()+Math.random()};
+        setGame(p=>({...p, chatMessages:[...p.chatMessages,msg].slice(-60), unreadChat:p.showChat?0:p.unreadChat+1 }));
+      }
+
+      function triggerChipCollection(sourceEl,amount){
+        const target=document.querySelector('[data-pot-center="1"]')||document.querySelector('.table-wrap');
+        const table=document.querySelector('.table-wrap');
+        const tr=target?target.getBoundingClientRect():{left:window.innerWidth/2,top:window.innerHeight/2,width:1,height:1};
+        const sr=sourceEl?sourceEl.getBoundingClientRect():(table?table.getBoundingClientRect():null);
+        const sxB=sr?sr.left+sr.width/2:window.innerWidth/2, syB=sr?sr.top+sr.height/2:window.innerHeight-90;
+        const txB=tr.left+tr.width/2, tyB=tr.top+tr.height/2;
+        const count=Math.min(16,Math.max(5,Math.ceil(Number(amount||20)/40)));
+        const now=Date.now();
+        const chips=Array.from({length:count},(_,i)=>{
+          const fx=sxB-22+(Math.random()*56-28), fy=syB-22+(Math.random()*36-18);
+          return {id:`${now}-${i}-${Math.random()}`,fromX:fx,fromY:fy,tx:txB-fx-22+(Math.random()*46-23),ty:tyB-fy-22+(Math.random()*46-23),delay:i*50};
+        });
+        setGame(p=>({...p,chipFlights:chips}));
+        if(chipClearRef.current) window.clearTimeout(chipClearRef.current);
+        chipClearRef.current=window.setTimeout(()=>setGame(p=>({...p,chipFlights:[]})),1200);
+      }
+
+      function buySeat(index,srcBtn){
+        const g=gameRef.current;
+        if(g.phase!=="buying") return;
+        if(g.seats[index].bought) return;
+        if(hasBoughtSeat(g)){ patch({message:"Only 1 seat per round."}); return; }
+        if(g.balance<20) return;
+        ensureMusicPlaying();
+        playSfx("buy");
+        triggerChipCollection(srcBtn,20);
+        triggerPotEffect("grow");
+        addChatEvent(`${SEAT_NAMES[index]} bought Seat ${index+1} 🎟️`,"buy");
+        setGame(p=>{ const seats=p.seats.map((s,i)=>i===index?{...s,bought:true,message:"Bought"}:{...s}); return {...p,balance:p.balance-20,pot:p.pot+20,seats,message:`Seat ${index+1} bought.`}; });
+      }
+
+      function startNewRound(){
+        clearWaits(); clearRoundEffects();
+        setGame(p=>({...p,deck:buildDeck(),seats:makeInitialSeats(),round:p.round+1,activeSeat:null,lowCard:null,highCard:null,middleCard:null,result:null,customBetValue:"",betPopAmount:null,chipFlights:[],potEffect:null,autoBetPlacedSeats:{},timer:15,phase:"buying",resultOverlay:null,message:"Buy Seat 1 or Seat 2."}));
+      }
+
+      function startSeat(index){
+        clearWaits();
+        if(index>1){
+          setGame(p=>({...p,phase:"round-ended",activeSeat:null,lowCard:null,highCard:null,middleCard:null,result:null,timer:0,message:"Round complete."}));
+          wait(startNewRound,1800); return;
+        }
+        const cur=gameRef.current;
+        const drawn=drawTwoDiff(cur.deck);
+        setGame(p=>{ const seats=p.seats.map((s,i)=>i===index?{...s,cards:[drawn.low,drawn.high],bet:0,prediction:null,result:"--",message:"Drawing"}:{...s}); const na={...p.autoBetPlacedSeats}; delete na[index]; return {...p,deck:drawn.deck,activeSeat:index,result:null,middleCard:null,lowCard:null,highCard:null,customBetValue:"",betPopAmount:null,phase:"dealing",timer:0,autoBetPlacedSeats:na,seats}; });
+        const dlf=Math.random()<.5;
+        function showCard(slot){ setGame(p=>({...p,lowCard:slot==="low"?drawn.low:p.lowCard,highCard:slot==="high"?drawn.high:p.highCard,cardEntrySlot:slot})); wait(()=>setGame(p=>p.cardEntrySlot===slot?{...p,cardEntrySlot:null}:p),450); }
+        wait(()=>showCard(dlf?"low":"high"),250);
+        wait(()=>showCard(dlf?"high":"low"),850);
+        wait(()=>{
+          const latest=gameRef.current; const seat=latest.seats[index];
+          const isPair=drawn.low.value===drawn.high.value;
+          if(seat.bought && isPair){
+            setGame(p=>({...p,phase:"choosing-direction",timer:10,message:`Seat ${index+1}: same cards. Choose HIGHER or LOWER.`}));
+          } else {
+            setGame(p=>({...p,phase:"betting",timer:10,message:seat.bought?`Seat ${index+1}: choose your play or wait.`:`Seat ${index+1} unbought. Timer then 3rd card.`}));
+            if(seat.bought&&autoBetPercentages.some(pct=>latest.autoBetRules[pct]&&latest.autoBetRules[pct].enabled)) wait(()=>autoBetForActiveSeat(),450);
+          }
+        },1400);
+      }
+
+      function chooseSameRankDirection(direction){
+        const g=gameRef.current, index=g.activeSeat;
+        if(g.phase!=="choosing-direction"||index===null) return;
+        const seat=g.seats[index];
+        if(!seat||!seat.bought) return;
+        setGame(p=>{
+          const seats=p.seats.map((s,i)=>i===index?{...s,prediction:direction,message:`${direction==="higher"?"Higher":"Lower"} selected`}:s);
+          return {...p,seats,phase:"betting",timer:10,message:`Seat ${index+1}: choose your play amount.`};
+        });
+      }
+
+      function autoBetForActiveSeat(){
+        const g=gameRef.current, index=g.activeSeat;
+        if(g.phase!=="betting"||index===null||g.autoBetPlacedSeats[index]) return;
+        const seat=g.seats[index];
+        if(!seat||!seat.bought) return;
+        const {bucket,rule,maxAllowed,chance}=getAutoBetPreview(g,seat);
+        if(!rule||!rule.enabled) return;
+        const ca=Math.floor(Number(rule.amount));
+        if(!Number.isFinite(ca)||ca<=0||maxAllowed<=0) return;
+        const betAmt=Math.min(ca,maxAllowed);
+        setGame(p=>({...p,autoBetPlacedSeats:{...p.autoBetPlacedSeats,[index]:true}}));
+        placeBet(betAmt,null);
+      }
+
+      function placeBet(value,srcBtn){
+        const amount=Math.floor(Number(value));
+        const g=gameRef.current, index=g.activeSeat;
+        if(g.phase!=="betting"||index===null) return;
+        const seat=g.seats[index];
+        if(!seat||!seat.bought) return;
+        const currentBet=Number(seat.bet||0), nextBet=currentBet+amount;
+        if(!Number.isFinite(amount)||amount<=0) return;
+        if(g.balance<amount){ patch({message:"Not enough balance."}); return; }
+        if(nextBet>g.pot){ patch({message:"Play exceeds pot."}); return; }
+        ensureMusicPlaying();
+        playSfx("bet");
+        triggerChipCollection(srcBtn,amount);
+        triggerPotEffect("pulse");
+        addChatEvent(`${SEAT_NAMES[index]} played ${Number(amount).toLocaleString("en-PH")} chips 🎰`,"bet");
+        setGame(p=>{ const seats=p.seats.map((s,i)=>i===index?{...s,bet:nextBet,message:`Play ${Number(nextBet).toLocaleString("en-PH")}`}:{...s}); return {...p,balance:p.balance-amount,seats,customBetValue:"",betFlash:true,betPopAmount:amount,betPopKey:Date.now()}; });
+        if(betPopClearRef.current) window.clearTimeout(betPopClearRef.current);
+        betPopClearRef.current=window.setTimeout(()=>setGame(p=>({...p,betPopAmount:null,betFlash:false})),900);
+      }
+
+      function revealSeat(index){
+        if(index===null||index===undefined) return;
+        clearWaits();
+        const g=gameRef.current, seat=g.seats[index];
+        if(!seat){ startSeat(index+1); return; }
+        const draw=drawCardFrom(g.deck);
+        setGame(p=>{ const seats=p.seats.map((s,i)=>i===index?{...s,cards:[s.cards[0],s.cards[1],draw.card]}:{...s}); return {...p,deck:draw.deck,phase:"revealing",timer:0,betPopAmount:null,middleCard:draw.card,cardEntrySlot:"middle",seats}; });
+        wait(()=>setGame(p=>p.cardEntrySlot==="middle"?{...p,cardEntrySlot:null}:p),450);
+        wait(()=>{ const fresh=gameRef.current.seats[index]; if(!fresh.bought||!fresh.bet||fresh.bet<=0) settleNoBetSeat(index,draw.card); else settleSeat(index,draw.card); },700);
+      }
+
+      function settleNoBetSeat(index,card){
+        const g=gameRef.current, seat=g.seats[index]; if(!seat) return;
+        const low=seat.cards[0],high=seat.cards[1];
+        ensureMusicPlaying();
+        playSfx("fold");
+        triggerResultOverlay("fold");
+        addChatEvent(`Seat ${index+1} folded — no play placed 🂠`,"fold");
+        const histLine=`FOLD • Seat ${index+1} • ${low.label}${low.suit}/${card.label}${card.suit}/${high.label}${high.suit}`;
+        setGame(p=>{ const seats=p.seats.map((s,i)=>i===index?{...s,result:"FOLD",message:s.bought?"No play":"Unbought"}:{...s}); return {...p,phase:"settled",result:"FOLD",seats,history:[histLine,...p.history].slice(0,8)}; });
+        wait(()=>startSeat(index+1),1700);
+      }
+
+      function settleSeat(index,card){
+        const g=gameRef.current, seat=g.seats[index]; if(!seat) return;
+        const low=seat.cards[0],high=seat.cards[1];
+        const betAmount=Number(seat.bet||0);
+        const isPair=low.value===high.value;
+        const prediction=seat.prediction;
+        const win=isPair
+          ? (prediction==="higher" ? card.value>low.value : prediction==="lower" ? card.value<low.value : false)
+          : (card.value>low.value&&card.value<high.value);
+        if(win){
+          const winnings=Math.min(g.pot,betAmount), credit=betAmount+winnings;
+          ensureMusicPlaying(); playSfx("win");
+          triggerPotEffect("shrink"); triggerResultOverlay("win");
+          addChatEvent(`Seat ${index+1} WON! +${Number(credit).toLocaleString("en-PH")} chips 🏆`,"win");
+          setGame(p=>{ const seats=p.seats.map((s,i)=>i===index?{...s,result:"WIN",message:`Won ${Number(credit).toLocaleString("en-PH")}`}:{...s}); return {...p,phase:"settled",pot:Math.max(0,p.pot-winnings),balance:p.balance+credit,result:"WIN",seats,history:[`WIN • Seat ${index+1} • ${low.label}${low.suit}/${card.label}${card.suit}/${high.label}${high.suit} • +${Number(credit).toLocaleString("en-PH")}`,...p.history].slice(0,8)}; });
+        } else {
+          ensureMusicPlaying(); playSfx("lose");
+          triggerChipCollection(null,betAmount); triggerPotEffect("grow"); triggerResultOverlay("lose");
+          addChatEvent(`Seat ${index+1} LOST — ${Number(betAmount).toLocaleString("en-PH")} chips to pot 💸`,"lose");
+          setGame(p=>{ const seats=p.seats.map((s,i)=>i===index?{...s,result:"LOSE",message:`Lost ${Number(betAmount).toLocaleString("en-PH")}`}:{...s}); return {...p,phase:"settled",pot:p.pot+betAmount,result:"LOSE",seats,history:[`LOSE • Seat ${index+1} • ${low.label}${low.suit}/${card.label}${card.suit}/${high.label}${high.suit} • Pot+${Number(betAmount).toLocaleString("en-PH")}`,...p.history].slice(0,8)}; });
+        }
+        wait(()=>startSeat(index+1),2500);
+      }
+
+      function sendChatMsg(text,sender){
+        const msg={type:"user",sender,text,time:nowTime(),id:Date.now()+Math.random()};
+        setGame(p=>({...p,chatMessages:[...p.chatMessages,msg].slice(-60)}));
+      }
+
+      function openChat(){ setGame(p=>({...p,showChat:true,showMenu:false,unreadChat:0})); }
+      function closeChat(){ setGame(p=>({...p,showChat:false})); }
+
+      function enableAllRules(){ setGame(p=>{ const ar={...p.autoBetRules}; autoBetPercentages.forEach(pct=>ar[pct]={...ar[pct],enabled:true}); return {...p,autoBetRules:ar}; }); }
+      function disableAllRules(){ setGame(p=>{ const ar={...p.autoBetRules}; autoBetPercentages.forEach(pct=>ar[pct]={...ar[pct],enabled:false}); return {...p,autoBetRules:ar}; }); }
+      function toggleRule(pct){ setGame(p=>({...p,autoBetRules:{...p.autoBetRules,[pct]:{...p.autoBetRules[pct],enabled:!p.autoBetRules[pct].enabled}}})); }
+      function setRuleAmount(pct,v){ setGame(p=>({...p,autoBetRules:{...p.autoBetRules,[pct]:{...p.autoBetRules[pct],amount:v}}})); }
+
+      useEffect(()=>{ gameRef.current=game; },[game]);
+
+      useEffect(()=>{
+        if(timerRef.current) window.clearTimeout(timerRef.current); timerRef.current=null;
+        if(game.phase!=="buying"&&game.phase!=="betting"&&game.phase!=="choosing-direction") return;
+        timerRef.current=window.setTimeout(()=>{
+          const latest=gameRef.current;
+          if(latest.timer<=0){ if(latest.phase==="buying") startSeat(0); else if(latest.phase==="betting"||latest.phase==="choosing-direction") revealSeat(latest.activeSeat); return; }
+          setGame(p=>({...p,timer:p.timer-1}));
+        },1000);
+        return ()=>{ if(timerRef.current) window.clearTimeout(timerRef.current); timerRef.current=null; };
+      },[game.phase,game.timer]);
+
+      useEffect(()=>{
+        const onResize=()=>{ const m=window.innerWidth<=900; setGame(p=>p.isMobile===m?p:{...p,isMobile:m}); };
+        window.addEventListener("resize",onResize);
+        return ()=>window.removeEventListener("resize",onResize);
+      },[]);
+      useEffect(()=>{
+        soundOnRef.current = soundOn;
+      },[soundOn]);
+
+      useEffect(()=>{
+        const audio = bgAudioRef.current;
+        if(audio){
+          audio.loop = true;
+          audio.volume = 0.32;
+          audio.preload = "auto";
+        }
+
+        const startAudio = () => {
+          soundOnRef.current = true;
+          setSoundOn(true);
+          unlockAudioContext();
+          ensureMusicPlaying();
+        };
+        const resumeAudio = () => {
+          if(document.hidden) return;
+          unlockAudioContext();
+          ensureMusicPlaying();
+        };
+
+        window.addEventListener("pointerdown",startAudio,{once:true});
+        window.addEventListener("touchstart",startAudio,{once:true,passive:true});
+        window.addEventListener("click",startAudio,{once:true});
+        document.addEventListener("visibilitychange",resumeAudio);
+        window.addEventListener("focus",resumeAudio);
+        if(audio){
+          audio.addEventListener("ended",resumeAudio);
+          audio.addEventListener("pause",resumeAudio);
+        }
+        musicResumeTimerRef.current = window.setInterval(resumeAudio,4000);
+
+        return ()=>{
+          window.removeEventListener("pointerdown",startAudio);
+          window.removeEventListener("touchstart",startAudio);
+          window.removeEventListener("click",startAudio);
+          document.removeEventListener("visibilitychange",resumeAudio);
+          window.removeEventListener("focus",resumeAudio);
+          if(audio){
+            audio.removeEventListener("ended",resumeAudio);
+            audio.removeEventListener("pause",resumeAudio);
+          }
+          if(musicResumeTimerRef.current) window.clearInterval(musicResumeTimerRef.current);
+        };
+      },[]);
+
+      useEffect(()=>()=>{ clearWaits(); clearRoundEffects(); if(musicResumeTimerRef.current) window.clearInterval(musicResumeTimerRef.current); },[]);
+
+      const tableImage=game.isMobile?MOBILE_TABLE_IMAGE:DESKTOP_TABLE_IMAGE;
+      const activeSeatData=game.activeSeat!==null?game.seats[game.activeSeat]:null;
+      const resultClass=game.result==="WIN"?"win":game.result==="LOSE"?"lose":"";
+      const chipDisabled=game.phase!=="betting"||game.activeSeat===null||!activeSeatData||!activeSeatData.bought;
+      const anyAutoEnabled=autoBetPercentages.some(p=>game.autoBetRules[p]&&game.autoBetRules[p].enabled);
+      const autoPreview=activeSeatData?getAutoBetPreview(game,activeSeatData):null;
+
+      const controls=game.phase==="buying"
+        ? game.seats.map((seat,index)=>{
+            const locked=hasBoughtSeat(game)&&!seat.bought;
+            return h("button",{key:index,className:`chip seat-chip ${seat.bought?"bought":""}`,disabled:game.balance<20||seat.bought||locked,onClick:e=>buySeat(index,e.currentTarget)},
+              h("span",null,h("strong",null,seat.bought?"BOUGHT":`SEAT ${index+1}`),h("em",null,seat.bought?"READY":locked?"LOCKED":"BUY 20"))
+            );
+          })
+        : game.phase==="choosing-direction"
+          ? [h("div",{className:"direction-choice",key:"same-rank-choice"},
+              h("div",{className:"direction-title"},"Same cards detected"),
+              h("div",{className:"direction-subtitle"},"Choose if the next card will be HIGHER or LOWER, then choose your play amount."),
+              h("div",{className:"direction-buttons"},
+                h("button",{className:"direction-button higher",onClick:()=>chooseSameRankDirection("higher")},"Higher"),
+                h("button",{className:"direction-button lower",onClick:()=>chooseSameRankDirection("lower")},"Lower")
+              )
+            )]
+          : chipValues.map(v=>h("button",{key:v,className:`chip ${chipClasses[v]}`,disabled:chipDisabled||game.balance<v||(((activeSeatData&&activeSeatData.bet)||0)+v)>game.pot,onClick:e=>placeBet(v,e.currentTarget)},
+              h("span",null,...chipVal(v))
+            ));
+
+      return h("main",{className:"game-app"},
+        h("audio",{ref:bgAudioRef,src:BACKGROUND_MUSIC,preload:"auto",loop:true}),
+        h("audio",{ref:chipAudioRef,src:CHIP_SOUND,preload:"auto"}),
+        h("button",{className:`sound-button ${soundOn?"":"muted"}`,onClick:toggleSound,title:soundOn?"Sound On":"Sound Off","aria-label":soundOn?"Sound On":"Sound Off"},soundOn?"♪":"🔇"),
+        h("section",{className:"table-zone"},
+          h("div",{className:"table-wrap"},
+            h("img",{className:"table-image",src:tableImage,alt:"In Between casino table",onError:e=>{ const c=e.currentTarget.getAttribute("src")||""; if(c.endsWith(".jpeg")) e.currentTarget.src=c.replace(".jpeg",".jpg"); else if(c!==MOBILE_TABLE_IMAGE) e.currentTarget.src=MOBILE_TABLE_IMAGE; }}),
+            h("div",{className:"table-shade"}),
+            h("div",{className:"mobile-top-safe-band"}),
+            h(Hud,{balance:game.balance,pot:game.pot,timer:game.timer,phase:game.phase,activeSeat:game.activeSeat,onRush:goToRush,onClassic:goToClassic}),
+            h(PotCenter,{pot:game.pot,effect:game.potEffect}),
+            h(CardAnchor,{type:"low",label:"Low",card:game.lowCard,hidden:false,resultClass:"",enter:game.cardEntrySlot==="low"}),
+            h(CardAnchor,{type:"high",label:"High",card:game.highCard,hidden:false,resultClass:"",enter:game.cardEntrySlot==="high"}),
+            h(CardAnchor,{type:"middle",label:"Middle",card:game.middleCard,hidden:(game.phase==="betting"||game.phase==="choosing-direction")&&!game.middleCard,resultClass,enter:game.cardEntrySlot==="middle"}),
+            game.result?h("div",{className:`result-pop ${String(game.result).toLowerCase()}`,key:game.resultOverlayKey+"-text"},game.result):null,
+            game.resultOverlay==="win"?h(WinEffect,{key:game.resultOverlayKey+"-win"}):null,
+            game.resultOverlay==="lose"?h(LoseEffect,{key:game.resultOverlayKey+"-lose"}):null,
+            game.resultOverlay==="fold"?h(FoldEffect,{key:game.resultOverlayKey+"-fold"}):null,
+            // play pop with chip icon
+            game.betPopAmount?h("div",{className:"bet-pop",key:game.betPopKey},h(CIcon,{size:"1.1em",color:"#f7c34f"}),"+",Number(game.betPopAmount).toLocaleString("en-PH")," PLAY"):null,
+            h(FlyingChips,{chips:game.chipFlights}),
+            h("div",{className:"top-button-stack"},
+              h("button",{className:"burger-button",onClick:()=>patch({showMenu:!game.showMenu}),"aria-label":"Open menu"},
+                h("span",{className:"burger-icon"},h("span",null))
+              ),
+              game.showMenu?h("div",{className:"burger-dropdown"},
+                h("button",{className:`option-button ${anyAutoEnabled?"active":""}`,onClick:()=>patch({showOptions:true,showMenu:false})},anyAutoEnabled?"Auto Play On":"Option"),
+                h("button",{className:"history-button",onClick:()=>patch({showHistory:true,showMenu:false})},"History"),
+                h("button",{className:"history-button",onClick:()=>patch({showRules:true,showMenu:false})},"Rules")
+              ):null
+            ),
+            h("div",{className:"chat-floating-button"},
+              h("button",{className:`chat-button ${game.unreadChat>0&&!game.showChat?"has-unread":""}`,onClick:openChat},
+                h("svg",{width:"14",height:"14",viewBox:"0 0 24 24",fill:"none"},
+                  h("path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z",stroke:"currentColor",strokeWidth:"2",strokeLinejoin:"round",fill:"rgba(255,232,148,.18)"})
+                ),
+                "Chat",
+                game.unreadChat>0&&!game.showChat?h("span",{style:{marginLeft:"3px",color:"#ff8888",fontWeight:1000}},`+${game.unreadChat}`):null
+              )
+            ),
+            h(OptionsModal,{show:game.showOptions,rules:game.autoBetRules,onClose:()=>patch({showOptions:false}),onEnableAll:enableAllRules,onDisableAll:disableAllRules,onToggleRule:toggleRule,onRuleAmount:setRuleAmount}),
+            h(HistoryModal,{show:game.showHistory,history:game.history,onClose:()=>patch({showHistory:false})}),
+            h(RulesModal,{show:game.showRules,onClose:()=>patch({showRules:false})}),
+            game.showChat?h(ChatPanel,{messages:game.chatMessages,onClose:closeChat,onSend:sendChatMsg,chatName,setChatName}):null
+          )
+        ),
+        h("section",{className:"control-zone"},
+          h("div",{className:"control-panel"},
+            h(BetPanel,{game,activeSeatData,chipDisabled,
+              onCustomValue:v=>patch({customBetValue:v}),
+              onCustomBet:src=>{ const amt=Math.floor(Number(gameRef.current.customBetValue)); if(!Number.isFinite(amt)||amt<=0){ patch({message:"Enter a valid amount."}); return; } placeBet(amt,src); }
+            }),
+            autoPreview&&game.phase==="betting"&&activeSeatData&&activeSeatData.bought&&game.autoBetRules[autoPreview.bucket]&&game.autoBetRules[autoPreview.bucket].enabled
+              ?h("div",{className:"auto-play-badge"},`AUTO PLAY ${autoPreview.bucket}% • ${autoPreview.chance}% chance`):null,
+            h("div",{className:"chip-row"},controls)
+          )
+        )
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(h(App));
+  </script>
+</body>
+</html>
